@@ -87,8 +87,35 @@ shell-ollama: ## Open shell in Ollama container
 test: ## Run all tests
 	docker-compose exec mcp-server python -m pytest tests/ -v
 
+test-local: ## Run tests locally (for development)
+	bash -c "source venv/bin/activate && python -m pytest tests/ -v"
+
+test-local-quiet: ## Run tests locally with minimal output
+	bash -c "source venv/bin/activate && python -m pytest tests/ -q"
+
+test-local-failed: ## Run only failed tests locally
+	bash -c "source venv/bin/activate && python -m pytest tests/ -v --lf"
+
+test-local-atomic: ## Run only atomic flow tests locally
+	bash -c "source venv/bin/activate && python -m pytest tests/test_atomic_flows.py -v"
+
+test-local-composed: ## Run only composed flow tests locally
+	bash -c "source venv/bin/activate && python -m pytest tests/test_composed_flows.py -v"
+
+test-local-docker: ## Run only Docker flow tests locally
+	bash -c "source venv/bin/activate && python -m pytest tests/test_docker_flows.py -v"
+
+test-local-ollama: ## Run only Ollama flow tests locally
+	bash -c "source venv/bin/activate && python -m pytest tests/test_ollama_flows.py -v"
+
+test-local-enhancements: ## Run only enhancement flow tests locally
+	bash -c "source venv/bin/activate && python -m pytest tests/test_enhancement_flows.py -v"
+
 test-coverage: ## Run tests with coverage report
 	docker-compose exec mcp-server python -m pytest tests/ --cov=src --cov-report=html
+
+test-coverage-local: ## Run tests with coverage report locally
+	bash -c "source venv/bin/activate && python -m pytest tests/ --cov=src --cov-report=html --cov-report=term-missing"
 
 test-load: ## Run load tests
 	docker-compose --profile load-test run --rm k6 run /scripts/load-test.js
