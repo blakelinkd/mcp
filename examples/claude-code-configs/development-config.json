@@ -1,0 +1,31 @@
+{
+  "mcpServers": {
+    "ai-agent-delegation": {
+      "type": "http",
+      "url": "http://localhost:8000/mcp",
+      "name": "AI Agent Task Delegation (Development)",
+      "description": "Development configuration with debug settings and local models",
+      "timeout": 60000,
+      "retries": 1,
+      "env": {
+        "AGENT_ID": "claude_code_dev",
+        "AGENT_CAPABILITIES": "coding,debugging,testing,analysis",
+        "AGENT_COMPLEXITY_MIN": "1.0",
+        "AGENT_COMPLEXITY_MAX": "6.0",
+        "AGENT_CONTEXT_LIMIT": "16000",
+        "MODEL_PREFERENCES": "llama3.2:1b,phi3:3.8b,codellama:7b",
+        "DEBUG_MODE": "true",
+        "LOG_LEVEL": "DEBUG",
+        "FAST_RESPONSE_MODE": "true",
+        "LOCAL_DEVELOPMENT": "true",
+        "LIGHTWEIGHT_MODELS": "true",
+        "DEV_SHORTCUTS": {
+          "quick_review": "llama3.2:1b",
+          "syntax_check": "phi3:3.8b",
+          "simple_tasks": "llama3.2:1b",
+          "complex_coding": "codellama:7b"
+        }
+      }
+    }
+  }
+}

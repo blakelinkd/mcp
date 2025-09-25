@@ -1,0 +1,886 @@
+# AI Agent Task Delegation System - User Flows
+
+[metadata]
+project = "AI Agent Task Delegation System"
+version = "1.0"
+last_updated = "2025-09-25"
+description = "User flows for atomic (single action) and composed (multi-step) operations"
+
+# Atomic Flows (Single Actions)
+
+[atomic_flows.AF001]
+name = "Register Agent"
+description = "Single step agent registration"
+user_stories = ["US001"]
+flow_type = "atomic"
+category = "agent_management"
+steps = [
+    "Agent provides name, capabilities, and authentication",
+    "System validates agent data",
+    "System creates agent record with unique ID",
+    "System returns agent ID and confirmation"
+]
+preconditions = ["Agent has valid authentication credentials"]
+postconditions = ["Agent is registered and active in the system"]
+error_conditions = [
+    "Invalid authentication -> Return authentication error",
+    "Duplicate agent name -> Return name conflict error",
+    "Invalid capabilities format -> Return validation error"
+]
+
+[atomic_flows.AF002]
+name = "Send Heartbeat"
+description = "Agent sends periodic heartbeat signal"
+user_stories = ["US002"]
+flow_type = "atomic"
+category = "agent_management"
+steps = [
+    "Agent sends heartbeat with agent ID",
+    "System validates agent exists",
+    "System updates agent last_seen timestamp",
+    "System returns acknowledgment"
+]
+preconditions = ["Agent is registered in system"]
+postconditions = ["Agent last_seen timestamp is updated"]
+error_conditions = [
+    "Agent not found -> Return agent not found error",
+    "Invalid agent ID -> Return validation error"
+]
+
+[atomic_flows.AF003]
+name = "Post Task"
+description = "Agent creates and posts a new task"
+user_stories = ["US004"]
+flow_type = "atomic"
+category = "task_management"
+steps = [
+    "Agent provides task details (title, description, context, priority)",
+    "System validates task data and size limits",
+    "System creates task with unique ID and pending status",
+    "System adds task to queue",
+    "System returns task ID and confirmation"
+]
+preconditions = ["Agent is registered and authenticated"]
+postconditions = ["Task exists in pending queue"]
+error_conditions = [
+    "Task too large -> Return size limit error",
+    "Invalid priority -> Return validation error",
+    "Missing required fields -> Return validation error"
+]
+
+[atomic_flows.AF004]
+name = "List Available Tasks"
+description = "Agent retrieves list of available tasks"
+user_stories = ["US005"]
+flow_type = "atomic"
+category = "task_discovery"
+steps = [
+    "Agent requests available tasks with optional filters",
+    "System queries pending tasks matching criteria",
+    "System applies capability filtering if requested",
+    "System returns task list sorted by priority"
+]
+preconditions = ["Agent is registered and authenticated"]
+postconditions = ["Agent receives current available task list"]
+error_conditions = [
+    "Invalid filter criteria -> Return validation error",
+    "Database query error -> Return system error"
+]
+
+[atomic_flows.AF005]
+name = "Claim Task"
+description = "Agent attempts to claim an available task"
+user_stories = ["US006", "US007"]
+flow_type = "atomic"
+category = "task_management"
+steps = [
+    "Agent requests to claim specific task ID",
+    "System attempts to acquire distributed lock on task",
+    "If successful, update task status to claimed and set lock expiry",
+    "System returns claim confirmation or failure"
+]
+preconditions = ["Task exists and is in pending status"]
+postconditions = ["Task is claimed by agent with active lock OR claim fails"]
+error_conditions = [
+    "Task already claimed -> Return task unavailable error",
+    "Task not found -> Return task not found error",
+    "Lock acquisition failure -> Return system error"
+]
+
+[atomic_flows.AF006]
+name = "Complete Task"
+description = "Agent marks task as complete with results"
+user_stories = ["US008"]
+flow_type = "atomic"
+category = "task_execution"
+steps = [
+    "Agent submits task completion with results",
+    "System validates agent owns the task",
+    "System updates task status to completed and stores results",
+    "System releases task lock",
+    "System returns completion confirmation"
+]
+preconditions = ["Agent has claimed the task", "Task is not expired"]
+postconditions = ["Task is completed with results stored"]
+error_conditions = [
+    "Agent doesn't own task -> Return authorization error",
+    "Task already completed -> Return state error",
+    "Results too large -> Return size limit error"
+]
+
+[atomic_flows.AF007]
+name = "Abandon Task"
+description = "Agent releases a claimed task back to queue"
+user_stories = ["US009"]
+flow_type = "atomic"
+category = "task_execution"
+steps = [
+    "Agent requests to abandon specific task",
+    "System validates agent owns the task",
+    "System updates task status to pending",
+    "System releases task lock",
+    "System returns abandon confirmation"
+]
+preconditions = ["Agent has claimed the task"]
+postconditions = ["Task is back in pending queue"]
+error_conditions = [
+    "Agent doesn't own task -> Return authorization error",
+    "Task not found -> Return task not found error"
+]
+
+[atomic_flows.AF008]
+name = "Check Task Status"
+description = "Agent checks status of a specific task"
+user_stories = ["US011"]
+flow_type = "atomic"
+category = "task_monitoring"
+steps = [
+    "Agent requests status of specific task ID",
+    "System validates agent has access to task",
+    "System retrieves current task status and metadata",
+    "System returns task status information"
+]
+preconditions = ["Task exists", "Agent has access rights to task"]
+postconditions = ["Agent receives current task status"]
+error_conditions = [
+    "Task not found -> Return task not found error",
+    "Access denied -> Return authorization error"
+]
+
+[atomic_flows.AF009]
+name = "Retrieve Task Results"
+description = "Agent retrieves results from completed task"
+user_stories = ["US012"]
+flow_type = "atomic"
+category = "task_monitoring"
+steps = [
+    "Agent requests results for specific completed task",
+    "System validates task is completed and agent has access",
+    "System retrieves task results and metadata",
+    "System returns complete results"
+]
+preconditions = ["Task is completed", "Agent created the task or has access rights"]
+postconditions = ["Agent receives task results"]
+error_conditions = [
+    "Task not completed -> Return state error",
+    "Access denied -> Return authorization error",
+    "Results not found -> Return data error"
+]
+
+[atomic_flows.AF010]
+name = "System Cleanup"
+description = "System performs automatic cleanup of expired locks"
+user_stories = ["US003", "US014", "US026"]
+flow_type = "atomic"
+category = "system_maintenance"
+steps = [
+    "System scans for expired task locks",
+    "System scans for inactive agents",
+    "System releases expired locks and updates task statuses",
+    "System marks inactive agents as offline",
+    "System logs cleanup actions"
+]
+preconditions = ["System is running"]
+postconditions = ["Expired locks released", "Inactive agents marked offline"]
+error_conditions = [
+    "Database error -> Log error and retry",
+    "Lock release failure -> Log error and alert admin"
+]
+
+# Composed Flows (Multi-Step Operations)
+
+[composed_flows.CF001]
+name = "Full Task Delegation Workflow"
+description = "Complete workflow from task creation to result retrieval"
+user_stories = ["US004", "US005", "US006", "US008", "US011", "US012"]
+flow_type = "composed"
+category = "task_lifecycle"
+atomic_flows = ["AF003", "AF004", "AF005", "AF006", "AF008", "AF009"]
+steps = [
+    "Delegating agent posts new task (AF003)",
+    "Available agents discover task (AF004)",
+    "Capable agent claims task (AF005)",
+    "Agent completes task with results (AF006)",
+    "Delegating agent checks task status (AF008)",
+    "Delegating agent retrieves results (AF009)"
+]
+alternative_paths = [
+    "Task abandoned: AF005 -> AF007 -> AF004 -> AF005",
+    "Task failure: AF005 -> Fail -> AF008 shows failure"
+]
+preconditions = ["At least two agents registered", "Task requires delegation"]
+postconditions = ["Task completed and results available to delegator"]
+timeout_handling = "If task not claimed within 1 hour, send notification"
+
+[composed_flows.CF002]
+name = "Agent Onboarding and First Task"
+description = "New agent joins system and completes first task"
+user_stories = ["US001", "US002", "US005", "US006", "US008"]
+flow_type = "composed"
+category = "agent_lifecycle"
+atomic_flows = ["AF001", "AF002", "AF004", "AF005", "AF006"]
+steps = [
+    "New agent registers in system (AF001)",
+    "Agent begins sending heartbeats (AF002)",
+    "Agent discovers available tasks (AF004)",
+    "Agent claims suitable task (AF005)",
+    "Agent completes task successfully (AF006)"
+]
+alternative_paths = [
+    "Registration failure: AF001 fails -> retry with corrected data",
+    "No suitable tasks: AF004 returns empty -> wait and retry",
+    "Claim failure: AF005 fails -> retry with different task"
+]
+preconditions = ["Agent has valid credentials", "Available tasks exist"]
+postconditions = ["Agent active in system", "First task completed"]
+success_criteria = "Agent completes first task within 30 minutes of registration"
+
+[composed_flows.CF003]
+name = "Task Dependency Chain"
+description = "Multiple tasks with dependencies executing in sequence"
+user_stories = ["US004", "US019", "US006", "US008", "US011"]
+flow_type = "composed"
+category = "workflow_coordination"
+atomic_flows = ["AF003", "AF004", "AF005", "AF006", "AF008"]
+steps = [
+    "Agent creates parent task (AF003)",
+    "Agent creates dependent task with parent task ID (AF003)",
+    "Available agent claims parent task (AF005)",
+    "Agent completes parent task (AF006)",
+    "System automatically makes dependent task available",
+    "Available agent claims dependent task (AF005)",
+    "Agent completes dependent task (AF006)",
+    "Original agent checks both task statuses (AF008)"
+]
+alternative_paths = [
+    "Parent task failure: Dependent task remains blocked",
+    "Dependent task timeout: Parent results available but chain incomplete"
+]
+preconditions = ["Multiple agents available", "Tasks have clear dependencies"]
+postconditions = ["All tasks in chain completed in correct order"]
+complexity_handling = "Maximum 5 tasks per dependency chain"
+
+[composed_flows.CF004]
+name = "High-Load Task Distribution"
+description = "System distributes many tasks across multiple agents efficiently"
+user_stories = ["US004", "US005", "US006", "US016", "US027"]
+flow_type = "composed"
+category = "scalability"
+atomic_flows = ["AF003", "AF004", "AF005", "AF006"]
+steps = [
+    "Multiple agents post tasks simultaneously (AF003)",
+    "System prioritizes tasks by priority level",
+    "Available agents discover tasks (AF004)",
+    "System load balances task claims across agents",
+    "Agents claim tasks based on capability and availability (AF005)",
+    "Agents complete tasks in parallel (AF006)"
+]
+alternative_paths = [
+    "Agent overload: System prevents agent from claiming additional tasks",
+    "Priority escalation: High-priority tasks jump queue position"
+]
+preconditions = ["Multiple agents active", "High volume of tasks"]
+postconditions = ["Tasks distributed efficiently", "No single agent overloaded"]
+performance_targets = "Handle 100+ concurrent tasks across 10+ agents"
+
+[composed_flows.CF005]
+name = "System Recovery After Failure"
+description = "System recovers and redistributes tasks after agent or system failure"
+user_stories = ["US003", "US014", "US026", "US007"]
+flow_type = "composed"
+category = "fault_tolerance"
+atomic_flows = ["AF010", "AF004", "AF005", "AF008"]
+steps = [
+    "System detects agent failure (no heartbeat)",
+    "System runs cleanup process (AF010)",
+    "System releases tasks claimed by failed agent",
+    "Available agents discover released tasks (AF004)",
+    "Healthy agents claim and complete released tasks (AF005, AF006)",
+    "System monitors for completion (AF008)"
+]
+alternative_paths = [
+    "Multiple agent failure: System prioritizes critical tasks",
+    "System restart: All locks expire and get cleaned up on startup"
+]
+preconditions = ["System has failure detection", "Backup agents available"]
+postconditions = ["All tasks reassigned", "System fully operational"]
+recovery_time = "Complete recovery within 5 minutes of failure detection"
+
+[composed_flows.CF006]
+name = "Batch Task Processing"
+description = "Agent processes multiple related tasks as a coordinated batch"
+user_stories = ["US018", "US005", "US006", "US008"]
+flow_type = "composed"
+category = "batch_operations"
+atomic_flows = ["AF004", "AF005", "AF006"]
+steps = [
+    "Agent discovers multiple related tasks (AF004)",
+    "Agent claims all tasks in the batch (AF005 x N)",
+    "Agent coordinates execution order internally",
+    "Agent completes all tasks with related results (AF006 x N)",
+    "Agent ensures result consistency across batch"
+]
+alternative_paths = [
+    "Partial claim failure: Agent claims available tasks, others remain in queue",
+    "Batch processing failure: Agent abandons entire batch"
+]
+preconditions = ["Related tasks available", "Agent capable of batch processing"]
+postconditions = ["All batch tasks completed consistently"]
+constraints = "Maximum 10 tasks per batch to prevent agent overload"
+
+# Enhanced Atomic Flows
+
+[atomic_flows.AF011]
+name = "Request Clarification"
+description = "Agent requests clarification about task requirements"
+user_stories = ["US029"]
+flow_type = "atomic"
+category = "clarification"
+steps = [
+    "Agent identifies unclear requirements in claimed task",
+    "Agent creates clarification request with specific questions",
+    "System creates clarification thread linked to task",
+    "System updates task status to 'pending_clarification'",
+    "System notifies task creator of clarification request"
+]
+preconditions = ["Agent has claimed the task", "Task requirements are unclear"]
+postconditions = ["Clarification thread created", "Task creator notified"]
+error_conditions = [
+    "Agent doesn't own task -> Return authorization error",
+    "Task already has active clarification -> Return thread exists error"
+]
+
+[atomic_flows.AF012]
+name = "Provide Clarification"
+description = "Agent provides clarification in response to questions"
+user_stories = ["US030"]
+flow_type = "atomic"
+category = "clarification"
+steps = [
+    "Agent reviews clarification request from claiming agent",
+    "Agent provides detailed response addressing all questions",
+    "System adds response to clarification thread",
+    "System updates task status back to 'claimed'",
+    "System notifies claiming agent of response"
+]
+preconditions = ["Agent created the task", "Active clarification thread exists"]
+postconditions = ["Clarification provided", "Claiming agent notified"]
+error_conditions = [
+    "Agent doesn't own task -> Return authorization error",
+    "Clarification thread not found -> Return thread error"
+]
+
+[atomic_flows.AF013]
+name = "Calculate Task Complexity"
+description = "System calculates complexity scores for a task"
+user_stories = ["US033", "US038"]
+flow_type = "atomic"
+category = "complexity_management"
+steps = [
+    "System analyzes task content using complexity algorithms",
+    "System calculates cognitive, technical, context, and time complexity",
+    "System applies weighting formula to determine overall complexity",
+    "System calculates token count for all task content",
+    "System stores complexity scores and token counts with task"
+]
+preconditions = ["Task content is provided"]
+postconditions = ["Complexity scores calculated", "Token counts stored"]
+error_conditions = [
+    "Content analysis error -> Use default complexity scores",
+    "Token calculation error -> Estimate based on character count"
+]
+
+[atomic_flows.AF014]
+name = "Validate Agent Complexity Match"
+description = "System validates agent can handle task complexity"
+user_stories = ["US035", "US036"]
+flow_type = "atomic"
+category = "complexity_management"
+steps = [
+    "System retrieves agent complexity range and preferences",
+    "System compares task complexity to agent capabilities",
+    "System applies complexity buffer rules",
+    "System determines if task is suitable for agent",
+    "System returns match result with reasoning"
+]
+preconditions = ["Task has complexity scores", "Agent has complexity configuration"]
+postconditions = ["Match validation completed"]
+error_conditions = [
+    "Agent complexity not configured -> Return configuration error",
+    "Task complexity missing -> Return incomplete task error"
+]
+
+[atomic_flows.AF015]
+name = "Validate Context Limits"
+description = "System validates task fits within agent context limits"
+user_stories = ["US037", "US040"]
+flow_type = "atomic"
+category = "context_management"
+steps = [
+    "System retrieves agent context limits and buffer settings",
+    "System calculates total required context including task and estimated response",
+    "System checks if total fits within agent available context",
+    "System provides context usage breakdown",
+    "System returns validation result with recommendations"
+]
+preconditions = ["Task has token counts", "Agent has context limits configured"]
+postconditions = ["Context validation completed"]
+error_conditions = [
+    "Agent context limits not set -> Return configuration error",
+    "Token counts missing -> Calculate on demand"
+]
+
+[atomic_flows.AF016]
+name = "Log Task Operation"
+description = "System logs task operation with quality metrics"
+user_stories = ["US041"]
+flow_type = "atomic"
+category = "quality_logging"
+steps = [
+    "System captures operation details and context",
+    "System calculates performance metrics for operation",
+    "System creates structured log entry with correlation ID",
+    "System stores log entry with appropriate level",
+    "System updates real-time metrics dashboard"
+]
+preconditions = ["Task operation is occurring"]
+postconditions = ["Operation logged", "Metrics updated"]
+error_conditions = [
+    "Logging service unavailable -> Queue log for retry",
+    "Metrics calculation error -> Log with basic metrics only"
+]
+
+# Enhanced Composed Flows
+
+[composed_flows.CF007]
+name = "Task Clarification Workflow"
+description = "Complete workflow for handling task clarifications"
+user_stories = ["US029", "US030", "US031", "US032"]
+flow_type = "composed"
+category = "clarification_management"
+atomic_flows = ["AF011", "AF012", "AF008", "AF016"]
+steps = [
+    "Claiming agent requests clarification (AF011)",
+    "System logs clarification request (AF016)",
+    "Task creator provides clarification (AF012)",
+    "System logs clarification response (AF016)",
+    "Claiming agent acknowledges understanding",
+    "Task proceeds with updated context (AF008)"
+]
+alternative_paths = [
+    "Clarification timeout: System escalates and releases task after 24h",
+    "Multiple clarification rounds: Process repeats until resolved",
+    "Creator unavailable: Task released with clarification summary"
+]
+preconditions = ["Task claimed but requirements unclear"]
+postconditions = ["Clarification resolved", "Task can proceed"]
+timeout_handling = "Release task after 24h with escalation notice"
+
+[composed_flows.CF008]
+name = "Complexity-Based Task Matching"
+description = "Intelligent task matching based on complexity scores"
+user_stories = ["US033", "US034", "US035", "US036"]
+flow_type = "composed"
+category = "intelligent_matching"
+atomic_flows = ["AF013", "AF014", "AF004", "AF005", "AF016"]
+steps = [
+    "System calculates task complexity automatically (AF013)",
+    "Agent requests tasks within their complexity range (AF004)",
+    "System validates complexity match for each task (AF014)",
+    "System presents filtered and ranked task list",
+    "Agent claims appropriate complexity task (AF005)",
+    "System logs matching decision (AF016)"
+]
+alternative_paths = [
+    "No suitable tasks: Agent waits or adjusts complexity range",
+    "Manual complexity override: Creator can adjust scores",
+    "Complexity learning: System refines calculations based on outcomes"
+]
+preconditions = ["Agent has complexity range configured"]
+postconditions = ["Task matched to appropriate agent capability level"]
+quality_metrics = "Track task success rate by complexity match accuracy"
+
+[composed_flows.CF009]
+name = "Context-Aware Task Distribution"
+description = "Task distribution considering context limits and optimization"
+user_stories = ["US037", "US038", "US039", "US040"]
+flow_type = "composed"
+category = "context_optimization"
+atomic_flows = ["AF013", "AF015", "AF004", "AF005", "AF016"]
+steps = [
+    "System calculates task token requirements (AF013)",
+    "Agent requests tasks considering context limits (AF004)",
+    "System validates context fit for each task (AF015)",
+    "System suggests context optimization if needed",
+    "Agent claims task within context limits (AF005)",
+    "System logs context utilization (AF016)"
+]
+alternative_paths = [
+    "Context overflow: System suggests task chunking or compression",
+    "Context optimization: Agent accepts modified task version",
+    "Context expansion: Agent temporarily increases limits if possible"
+]
+preconditions = ["Agent has context limits configured", "Tasks have token counts"]
+postconditions = ["Task distributed without context overflow risk"]
+optimization_strategies = "Compress context, chunk tasks, prioritize essential information"
+
+[composed_flows.CF010]
+name = "Quality-Monitored Task Execution"
+description = "Task execution with comprehensive quality monitoring"
+user_stories = ["US041", "US042", "US043", "US044"]
+flow_type = "composed"
+category = "quality_assurance"
+atomic_flows = ["AF005", "AF006", "AF016", "AF008"]
+steps = [
+    "Agent claims task with quality monitoring enabled (AF005)",
+    "System logs claim with performance baseline (AF016)",
+    "Agent executes task with periodic progress logging",
+    "Agent completes task with quality metrics (AF006)",
+    "System analyzes completion quality and updates trends (AF016)",
+    "System detects patterns and provides feedback (AF008)"
+]
+alternative_paths = [
+    "Quality issues detected: System flags for review",
+    "Performance degradation: System alerts administrators",
+    "Pattern anomalies: System triggers investigation workflow"
+]
+preconditions = ["Quality monitoring enabled", "Baseline metrics available"]
+postconditions = ["Task completed with quality assessment", "Trends updated"]
+quality_dimensions = "Completion time, accuracy, context efficiency, complexity match"
+
+# Docker Integration Flows
+
+[composed_flows.CF011]
+name = "System Startup with Docker"
+description = "Complete system initialization using Docker containers"
+user_stories = ["Infrastructure requirement"]
+flow_type = "composed"
+category = "system_deployment"
+steps = [
+    "Docker Compose starts Redis container with persistence",
+    "Docker Compose starts MCP server container",
+    "MCP server connects to Redis and validates connection",
+    "System runs health checks and initializes monitoring",
+    "System is ready to accept agent registrations",
+    "System logs startup completion with metrics"
+]
+alternative_paths = [
+    "Redis startup failure: Retry with exponential backoff",
+    "MCP server startup failure: Check configuration and restart",
+    "Health check failure: Log errors and attempt recovery"
+]
+preconditions = ["Docker and Docker Compose installed", "Configuration files present"]
+postconditions = ["System fully operational", "All services healthy"]
+health_checks = "Redis connectivity, MCP server responsiveness, system resource availability"
+
+# Flow Dependencies and Relationships
+
+[flow_relationships]
+prerequisite_flows = [
+    "CF011 (Docker startup) must complete before any agent operations",
+    "AF001 (agent registration) must complete before other agent flows",
+    "AF013 (complexity calculation) must complete before AF014 (complexity validation)",
+    "AF011 (request clarification) must complete before AF012 (provide clarification)"
+]
+
+blocking_flows = [
+    "AF005 blocks other AF005 for same task (mutual exclusion)",
+    "CF007 (clarification workflow) blocks task progression until resolved",
+    "AF015 (context validation) blocks AF005 if context limits exceeded"
+]
+
+parallel_flows = [
+    "AF002 (heartbeat) runs parallel to all other flows",
+    "AF016 (logging) runs parallel to all task operations",
+    "CF008, CF009, CF010 can run simultaneously for different tasks",
+    "Redis and MCP server containers run in parallel"
+]
+
+enhanced_relationships = [
+    "CF007 (clarification) can interrupt CF001 (task delegation)",
+    "CF008 (complexity matching) enhances CF001 (task delegation)",
+    "CF009 (context optimization) works with CF008 (complexity matching)",
+    "CF010 (quality monitoring) wraps around all task execution flows"
+]
+
+# Ollama Integration Atomic Flows
+
+[atomic_flows.AF017]
+name = "Discover Ollama Models"
+description = "Query Ollama server for available models and their capabilities"
+user_stories = ["US045"]
+flow_type = "atomic"
+category = "ollama_management"
+steps = [
+    "Agent requests available models from system",
+    "System queries Ollama API /api/tags endpoint",
+    "System retrieves detailed info for each model via /api/show/:model",
+    "System calculates actual context limits after system prompts",
+    "System returns filtered model list based on agent capabilities and preferences"
+]
+preconditions = ["Ollama server is running and accessible"]
+postconditions = ["Agent receives comprehensive model list with capabilities"]
+error_conditions = [
+    "Ollama server unreachable -> Return cached model list if available",
+    "Model info retrieval fails -> Return basic model list without detailed info",
+    "No models available -> Return empty list with instructions to download models"
+]
+
+[atomic_flows.AF018]
+name = "Initialize Ollama Model"
+description = "Load and warm up specific Ollama model for use"
+user_stories = ["US046"]
+flow_type = "atomic"
+category = "ollama_management"
+steps = [
+    "System checks if model is already loaded and ready",
+    "If not loaded, system sends warm-up request to Ollama",
+    "System measures model load time and initial response",
+    "System validates model response quality",
+    "System updates model registry with performance metrics",
+    "System returns model readiness status and actual capabilities"
+]
+preconditions = ["Model exists on Ollama server", "Sufficient system resources available"]
+postconditions = ["Model is loaded and ready for inference", "Performance metrics recorded"]
+error_conditions = [
+    "Insufficient memory -> Return resource error with requirements",
+    "Model loading timeout -> Return timeout error and retry suggestion",
+    "Model validation failure -> Return model error and suggest alternative"
+]
+
+[atomic_flows.AF019]
+name = "Select Optimal Model"
+description = "Automatically select best model for specific task requirements"
+user_stories = ["US047", "US051"]
+flow_type = "atomic"
+category = "ollama_management"
+steps = [
+    "System analyzes task requirements (complexity, domain, context size)",
+    "System evaluates available models against requirements",
+    "System applies agent preferences and performance history",
+    "System calculates model suitability scores",
+    "System selects primary model and identifies fallback options",
+    "System returns model selection with reasoning"
+]
+preconditions = ["Task requirements defined", "Model registry populated", "Agent preferences configured"]
+postconditions = ["Optimal model selected", "Fallback options identified"]
+error_conditions = [
+    "No suitable models available -> Return error with model download suggestions",
+    "All preferred models busy -> Return fallback options or wait time estimates",
+    "Context requirements exceed all models -> Return context optimization suggestions"
+]
+
+[atomic_flows.AF020]
+name = "Download Ollama Model"
+description = "Download and install new model from Ollama registry"
+user_stories = ["US050"]
+flow_type = "atomic"
+category = "ollama_management"
+steps = [
+    "System validates model name and availability in registry",
+    "System checks available storage space and system requirements",
+    "System initiates model download via Ollama /api/pull endpoint",
+    "System tracks download progress and provides updates",
+    "System validates downloaded model integrity",
+    "System adds model to local registry and marks as available"
+]
+preconditions = ["Sufficient storage space", "Network connectivity to model registry"]
+postconditions = ["Model downloaded and available", "Local registry updated"]
+error_conditions = [
+    "Insufficient storage -> Return storage error with space requirements",
+    "Network failure -> Pause download and retry with exponential backoff",
+    "Model validation failure -> Delete partial download and report corruption"
+]
+
+[atomic_flows.AF021]
+name = "Monitor Model Performance"
+description = "Collect and analyze model performance metrics"
+user_stories = ["US049", "US055"]
+flow_type = "atomic"
+category = "ollama_monitoring"
+steps = [
+    "System collects real-time metrics from model usage",
+    "System calculates performance statistics (response time, throughput, quality)",
+    "System updates model registry with current performance data",
+    "System compares performance against historical baselines",
+    "System identifies performance anomalies or degradation",
+    "System logs performance metrics for trend analysis"
+]
+preconditions = ["Models are actively being used", "Performance monitoring enabled"]
+postconditions = ["Performance metrics updated", "Anomalies identified if present"]
+error_conditions = [
+    "Metric collection failure -> Log error and use cached metrics",
+    "Performance degradation detected -> Alert administrators and suggest actions",
+    "Resource exhaustion -> Trigger load balancing or model scaling"
+]
+
+[atomic_flows.AF022]
+name = "Handle Model Fallback"
+description = "Switch to fallback model when primary model unavailable"
+user_stories = ["US052"]
+flow_type = "atomic"
+category = "ollama_management"
+steps = [
+    "System detects primary model unavailability or failure",
+    "System retrieves agent's fallback model preferences",
+    "System validates fallback model availability and readiness",
+    "System adjusts task parameters for fallback model capabilities",
+    "System switches to fallback model and notifies agent",
+    "System logs fallback event for analysis"
+]
+preconditions = ["Primary model failed or unavailable", "Fallback models configured"]
+postconditions = ["Task continues with fallback model", "Agent notified of model change"]
+error_conditions = [
+    "All fallback models unavailable -> Return error and suggest manual intervention",
+    "Fallback model capabilities insufficient -> Return capability mismatch error",
+    "Fallback model overloaded -> Queue task or suggest delay"
+]
+
+# Ollama Integration Composed Flows
+
+[composed_flows.CF012]
+name = "Complete Model Discovery and Selection"
+description = "End-to-end model discovery, evaluation, and selection workflow"
+user_stories = ["US045", "US047", "US048", "US051"]
+flow_type = "composed"
+category = "ollama_workflow"
+atomic_flows = ["AF017", "AF019", "AF018", "AF016"]
+steps = [
+    "Agent discovers available models (AF017)",
+    "System analyzes task and selects optimal model (AF019)",
+    "System initializes selected model if needed (AF018)",
+    "System logs model selection and performance (AF016)",
+    "Agent receives ready-to-use model with context limits",
+    "System monitors ongoing performance for future selections"
+]
+alternative_paths = [
+    "No suitable model available: Download recommended model -> retry selection",
+    "Selected model fails to initialize: Try fallback model -> notify agent",
+    "Context limits insufficient: Suggest task chunking or model upgrade"
+]
+preconditions = ["Ollama server accessible", "Agent has task requirements"]
+postconditions = ["Agent has optimal model ready for task execution"]
+optimization_targets = "Minimize model selection time while maximizing task-model fit"
+
+[composed_flows.CF013]
+name = "Model Lifecycle Management"
+description = "Complete lifecycle management of Ollama models"
+user_stories = ["US050", "US054", "US056"]
+flow_type = "composed"
+category = "ollama_lifecycle"
+atomic_flows = ["AF020", "AF018", "AF021", "AF016"]
+steps = [
+    "Administrator identifies need for new or updated model",
+    "System downloads and validates model (AF020)",
+    "System initializes and benchmarks model (AF018)",
+    "System monitors model performance over time (AF021)",
+    "System manages model versions and resource allocation",
+    "System logs all lifecycle events (AF016)"
+]
+alternative_paths = [
+    "Download fails: Retry with different mirror or offline installation",
+    "Initialization fails: Check system resources and requirements",
+    "Performance degrades: Suggest model replacement or resource scaling"
+]
+preconditions = ["System resources available", "Administrator permissions"]
+postconditions = ["Model fully operational and monitored", "Lifecycle tracked"]
+resource_management = "Intelligent model loading/unloading based on usage patterns"
+
+[composed_flows.CF014]
+name = "Multi-Model Task Coordination"
+description = "Coordinate complex tasks across multiple specialized models"
+user_stories = ["US053"]
+flow_type = "composed"
+category = "ollama_orchestration"
+atomic_flows = ["AF019", "AF018", "AF022", "AF016"]
+steps = [
+    "Agent analyzes complex task and identifies model requirements",
+    "System selects optimal models for each subtask (AF019)",
+    "System initializes all required models (AF018)",
+    "System coordinates task execution across models",
+    "System handles model failures with fallbacks (AF022)",
+    "System aggregates results from multiple models",
+    "System logs multi-model coordination performance (AF016)"
+]
+alternative_paths = [
+    "Model unavailable: Use fallback or delay subtask",
+    "Resource contention: Prioritize critical subtasks",
+    "Result inconsistency: Apply conflict resolution strategies"
+]
+preconditions = ["Complex task requiring multiple capabilities", "Multiple models available"]
+postconditions = ["Task completed using optimal model combination", "Results coherently integrated"]
+coordination_strategies = "Pipeline, parallel, and hierarchical task distribution patterns"
+
+[composed_flows.CF015]
+name = "Intelligent Model Auto-Scaling"
+description = "Automatically scale model resources based on demand"
+user_stories = ["US054"]
+flow_type = "composed"
+category = "ollama_scaling"
+atomic_flows = ["AF021", "AF018", "AF020", "AF016"]
+steps = [
+    "System continuously monitors model usage and performance (AF021)",
+    "System predicts resource needs based on usage patterns",
+    "System identifies scaling triggers (high demand, poor performance)",
+    "System implements scaling actions (load additional instances, download models)",
+    "System validates scaling effectiveness and adjusts parameters",
+    "System logs scaling decisions and outcomes (AF016)"
+]
+alternative_paths = [
+    "Resource limits reached: Queue requests or deny new tasks",
+    "Scaling fails: Fall back to manual intervention",
+    "Demand drops: Scale down resources to optimize costs"
+]
+preconditions = ["Performance monitoring active", "Scaling policies configured"]
+postconditions = ["System resources optimally allocated", "Performance targets met"]
+scaling_strategies = "Predictive scaling, reactive scaling, schedule-based scaling"
+
+# Enhanced Flow Dependencies
+
+[enhanced_flow_relationships]
+ollama_prerequisites = [
+    "CF011 (Docker startup) must include Ollama container startup",
+    "AF017 (model discovery) must complete before AF019 (model selection)",
+    "AF018 (model initialization) should complete before task execution",
+    "AF020 (model download) must complete before AF017 can discover new model"
+]
+
+ollama_blocking_conditions = [
+    "AF018 (model initialization) blocks task execution until model ready",
+    "CF012 (model selection) blocks CF013 (lifecycle management) for same model",
+    "Resource exhaustion blocks all model operations until resources available"
+]
+
+ollama_parallel_operations = [
+    "AF021 (performance monitoring) runs parallel to all model operations",
+    "Multiple AF018 (model initialization) can run for different models",
+    "CF014 (multi-model coordination) enables parallel model usage",
+    "CF015 (auto-scaling) runs continuously parallel to all operations"
+]
+
+ollama_integration_points = [
+    "CF008 (complexity matching) enhanced by model capability awareness",
+    "CF009 (context optimization) considers model-specific context limits",
+    "CF001 (task delegation) enhanced by intelligent model selection",
+    "CF010 (quality monitoring) includes model performance metrics"
+]

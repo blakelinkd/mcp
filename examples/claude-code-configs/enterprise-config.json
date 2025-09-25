@@ -1,0 +1,42 @@
+{
+  "mcpServers": {
+    "ai-agent-delegation": {
+      "type": "http",
+      "url": "https://ai-agents.company.com/mcp",
+      "name": "AI Agent Task Delegation (Enterprise)",
+      "description": "Enterprise configuration with security, monitoring, and compliance",
+      "headers": {
+        "Authorization": "Bearer ${ENTERPRISE_API_TOKEN}",
+        "X-Company-ID": "${COMPANY_ID}",
+        "X-Department": "${DEPARTMENT}",
+        "X-Security-Level": "enterprise"
+      },
+      "timeout": 45000,
+      "retries": 2,
+      "env": {
+        "AGENT_ID": "${EMPLOYEE_ID}_claude_code",
+        "AGENT_CAPABILITIES": "coding,architecture,security-review,compliance-check,documentation",
+        "AGENT_COMPLEXITY_MIN": "5.0",
+        "AGENT_COMPLEXITY_MAX": "10.0",
+        "AGENT_CONTEXT_LIMIT": "200000",
+        "MODEL_PREFERENCES": "llama3.1:70b,codellama:34b,mixtral:8x22b",
+        "SECURITY_COMPLIANCE": "true",
+        "AUDIT_LOGGING": "true",
+        "DATA_CLASSIFICATION": "confidential",
+        "ENTERPRISE_FEATURES": {
+          "security_scanning": "true",
+          "compliance_check": "true",
+          "audit_trail": "true",
+          "data_governance": "true",
+          "access_control": "rbac"
+        },
+        "MODEL_GOVERNANCE": {
+          "approved_models": ["llama3.1:70b", "codellama:34b", "mixtral:8x22b"],
+          "security_scanned": "true",
+          "compliance_verified": "true",
+          "data_residency": "on-premise"
+        }
+      }
+    }
+  }
+}

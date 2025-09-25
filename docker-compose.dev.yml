@@ -1,0 +1,122 @@
+# Development-specific Docker Compose override
+
+version: '3.8'
+
+services:
+  ollama:
+    ports:
+      - "11434:11434"  # Expose Ollama port for development
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_DEBUG=true
+      - OLLAMA_VERBOSE=true
+      - OLLAMA_MAX_LOADED_MODELS=2  # Reduce for development
+      - OLLAMA_NUM_PARALLEL=2
+    volumes:
+      - ./data/ollama:/root/.ollama  # Local data directory
+      - ./models:/models
+
+  mcp-server:
+    build:
+      target: development
+    volumes:
+      # Mount source code for live reload
+      - ./src:/app/src
+      - ./config:/app/config
+      - ./logs:/app/logs
+      - ./tests:/app/tests
+    environment:
+      - DEBUG=true
+      - RELOAD_ON_CHANGE=true
+      - LOG_LEVEL=DEBUG
+      - PROFILING_ENABLED=true
+      - LOAD_TEST_ENABLED=true
+      - OLLAMA_URL=http://ollama:11434
+      - OLLAMA_INTEGRATION_ENABLED=true
+      - OLLAMA_REQUEST_TIMEOUT=60  # Shorter timeout for development
+    ports:
+      # Expose additional ports for debugging
+      - "8000:8000"
+      - "5678:5678"  # Debug port
+    command: ["python", "-m", "src.main", "--dev", "--reload"]
+
+  redis:
+    ports:
+      - "6379:6379"  # Expose Redis port for development tools
+    volumes:
+      - ./config/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./data/redis:/data  # Local data directory for development
+
+  # Development database browser (Redis GUI)
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: ai-agent-redis-commander
+    restart: unless-stopped
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "8081:8081"
+    networks:
+      - agent-network
+    profiles:
+      - dev-tools
+
+  # Load testing tool
+  k6:
+    image: grafana/k6:latest
+    container_name: ai-agent-k6
+    volumes:
+      - ./tests/load:/scripts
+    environment:
+      - K6_OUT=influxdb=http://influxdb:8086/k6
+    networks:
+      - agent-network
+    profiles:
+      - load-test
+    depends_on:
+      - mcp-server
+
+  # Ollama Web UI for model management
+  ollama-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: ai-agent-ollama-webui
+    restart: unless-stopped
+    ports:
+      - "3001:8080"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - WEBUI_SECRET_KEY=dev-secret-key
+    volumes:
+      - ollama_webui_data:/app/backend/data
+    networks:
+      - agent-network
+    profiles:
+      - dev-tools
+    depends_on:
+      - ollama
+
+volumes:
+  # Use local directories for development
+  redis_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/redis
+
+  agent_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/agent
+
+  ollama_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/ollama
+
+  ollama_webui_data:
+    driver: local

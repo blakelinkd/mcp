@@ -1,0 +1,302 @@
+# AI Agent Task Delegation System - Ollama Integration
+
+[metadata]
+project = "AI Agent Task Delegation System - Ollama Integration"
+version = "1.2"
+last_updated = "2025-09-25"
+description = "Ollama model management and integration for AI agents"
+
+# Ollama Service Architecture
+
+[ollama_architecture]
+description = "Integration with Ollama for local and remote model management"
+
+[ollama_architecture.components]
+ollama_client = "HTTP client for Ollama API communication"
+model_manager = "Service for model discovery, initialization, and lifecycle"
+context_analyzer = "Analyzes model capabilities and context limits"
+model_registry = "Cache of available models with metadata"
+load_balancer = "Distributes requests across available model instances"
+
+[ollama_architecture.data_structures]
+model_info = '''
+{
+    "name": "llama3.1:8b",
+    "full_name": "llama3.1:8b",
+    "family": "llama",
+    "parameter_size": "8B",
+    "quantization": "Q4_0",
+    "size_bytes": 4661224676,
+    "context_length": 131072,
+    "embedding_length": 4096,
+    "capabilities": ["text_generation", "code", "reasoning"],
+    "languages": ["en", "es", "fr", "de"],
+    "license": "llama3.1",
+    "status": "available|downloading|loading|ready|error",
+    "last_used": "timestamp",
+    "load_time_seconds": 12.5,
+    "memory_usage_gb": 5.2,
+    "performance_tokens_per_second": 45.7,
+    "ollama_url": "http://ollama:11434",
+    "created_at": "timestamp",
+    "modified_at": "timestamp"
+}
+'''
+
+agent_model_config = '''
+{
+    "agent_id": "agent_uuid",
+    "preferred_models": [
+        {
+            "model_name": "llama3.1:8b",
+            "use_cases": ["general", "coding"],
+            "priority": 1
+        },
+        {
+            "model_name": "codellama:7b",
+            "use_cases": ["coding", "debugging"],
+            "priority": 2
+        }
+    ],
+    "fallback_models": ["llama3.1:8b", "mistral:7b"],
+    "max_context_usage": 0.8,  # Use 80% of model's context limit
+    "model_selection_strategy": "performance|context|capability",
+    "auto_model_switching": true
+}
+'''
+
+[ollama_architecture.api_endpoints]
+model_discovery = "GET /api/tags - List available models"
+model_details = "GET /api/show/:model - Get model information"
+model_pull = "POST /api/pull - Download model"
+model_delete = "DELETE /api/delete - Remove model"
+model_generate = "POST /api/generate - Generate text"
+model_embeddings = "POST /api/embeddings - Generate embeddings"
+model_chat = "POST /api/chat - Chat completion"
+
+# Model Management Operations
+
+[model_operations]
+description = "Core operations for managing Ollama models"
+
+[model_operations.discovery]
+list_available_models = '''
+Queries Ollama server for all available models
+- Fetches model list from /api/tags
+- Retrieves detailed info for each model
+- Updates local model registry cache
+- Returns filtered list based on agent capabilities
+'''
+
+get_model_info = '''
+Retrieves comprehensive information about specific model
+- Model parameters and quantization details
+- Context length and embedding dimensions
+- Performance characteristics
+- Current status and resource usage
+'''
+
+[model_operations.initialization]
+pull_model = '''
+Downloads model from Ollama registry if not available locally
+- Checks if model exists locally first
+- Initiates download with progress tracking
+- Updates model status during download
+- Validates model after successful download
+'''
+
+load_model = '''
+Loads model into memory for inference
+- Checks available system resources
+- Loads model with optimal configuration
+- Measures load time and memory usage
+- Updates model status to "ready"
+'''
+
+warm_up_model = '''
+Performs initial inference to warm up model
+- Sends test prompt to initialize model
+- Measures performance characteristics
+- Updates performance metrics in registry
+- Ensures model is ready for production use
+'''
+
+[model_operations.context_management]
+calculate_context_limits = '''
+Analyzes model context capabilities for task matching
+- Retrieves model's maximum context length
+- Calculates available context after system prompts
+- Determines optimal context allocation strategy
+- Updates agent context limits based on selected model
+'''
+
+optimize_context_usage = '''
+Optimizes context usage for specific model characteristics
+- Analyzes task requirements vs model capabilities
+- Suggests context compression strategies
+- Recommends model switching if context insufficient
+- Implements dynamic context allocation
+'''
+
+# Agent-Model Matching
+
+[agent_model_matching]
+description = "Intelligent matching of agents to appropriate models"
+
+[agent_model_matching.selection_criteria]
+capability_matching = '''
+Matches model capabilities to task requirements:
+- Code generation tasks -> CodeLlama, DeepSeek Coder
+- General reasoning -> Llama, Mixtral
+- Specialized domains -> Fine-tuned models
+- Multiple languages -> Multilingual models
+'''
+
+performance_requirements = '''
+Considers performance needs:
+- Fast response required -> Smaller, faster models
+- High quality needed -> Larger, more capable models
+- Batch processing -> Models with high throughput
+- Real-time interaction -> Low-latency models
+'''
+
+resource_constraints = '''
+Accounts for system resource limits:
+- Available GPU memory
+- CPU constraints
+- Network bandwidth to Ollama server
+- Concurrent model usage limits
+'''
+
+context_requirements = '''
+Matches context needs to model capabilities:
+- Long documents -> High context length models
+- Complex conversations -> Models with good context retention
+- Code repositories -> Models optimized for code context
+- Multi-turn interactions -> Chat-optimized models
+'''
+
+[agent_model_matching.fallback_strategies]
+model_unavailable = "Switch to next preferred model or fallback model"
+resource_exhaustion = "Queue request or use lighter model variant"
+context_overflow = "Split task or use model with larger context window"
+performance_degradation = "Switch to faster model or adjust quality expectations"
+
+# Quality and Performance Monitoring
+
+[model_monitoring]
+description = "Monitoring model performance and quality metrics"
+
+[model_monitoring.performance_metrics]
+response_time = "Average time to generate response by model and task type"
+tokens_per_second = "Throughput measurement for each model instance"
+memory_usage = "RAM and VRAM consumption per model"
+error_rate = "Failure rate for model requests"
+context_utilization = "How efficiently models use available context"
+
+[model_monitoring.quality_metrics]
+task_success_rate = "Completion rate by model and task complexity"
+output_quality_scores = "Quality assessment of model outputs"
+context_retention = "How well models maintain context in long conversations"
+capability_match_accuracy = "How well model selection matches task needs"
+
+[model_monitoring.health_checks]
+model_availability = "Regular checks that models respond to requests"
+resource_usage = "Monitor system resource consumption"
+response_quality = "Periodic quality validation of model outputs"
+performance_benchmarks = "Regular performance testing against baselines"
+
+# Integration Patterns
+
+[integration_patterns]
+description = "Common patterns for integrating Ollama with the task system"
+
+[integration_patterns.model_as_agent]
+description = "Treat specific models as specialized agents"
+use_case = "Dedicated models for specific task types (coding, analysis, etc.)"
+implementation = '''
+- Register models as specialized agents in the system
+- Route tasks directly to appropriate model-agents
+- Handle model-specific context and prompt formatting
+- Monitor model-agent performance separately
+'''
+
+[integration_patterns.model_pool]
+description = "Pool of models available to all agents"
+use_case = "Shared model resources with dynamic allocation"
+implementation = '''
+- Central model registry accessible to all agents
+- Dynamic model selection based on task requirements
+- Load balancing across available model instances
+- Resource management and queuing for model access
+'''
+
+[integration_patterns.agent_model_binding]
+description = "Each agent bound to specific model configuration"
+use_case = "Consistent model usage per agent for predictable performance"
+implementation = '''
+- Agents configured with preferred model stack
+- Model switching only for fallback scenarios
+- Optimized prompting for specific agent-model pairs
+- Performance tracking per agent-model combination
+'''
+
+# Configuration Management
+
+[configuration_management]
+description = "Managing Ollama and model configurations"
+
+[configuration_management.model_profiles]
+lightweight_profile = '''
+Models optimized for speed and resource efficiency:
+- llama3.2:1b, phi3:3.8b, mistral:7b
+- Maximum context: 8k-32k tokens
+- Use cases: Simple tasks, high-throughput scenarios
+'''
+
+balanced_profile = '''
+Balance of capability and performance:
+- llama3.1:8b, mixtral:8x7b, codellama:7b
+- Maximum context: 32k-128k tokens
+- Use cases: Most general tasks, moderate complexity
+'''
+
+high_capability_profile = '''
+Maximum capability models for complex tasks:
+- llama3.1:70b, mixtral:8x22b, deepseek-coder:33b
+- Maximum context: 128k+ tokens
+- Use cases: Complex reasoning, large context requirements
+'''
+
+specialized_profile = '''
+Domain-specific optimized models:
+- codellama for programming tasks
+- nomic-embed for embeddings
+- llava for vision tasks
+- wizardlm for instruction following
+'''
+
+[configuration_management.deployment_strategies]
+single_ollama_instance = '''
+One Ollama server serving multiple models:
+- Simplest deployment
+- Resource sharing between models
+- Single point of failure
+- Good for development and small deployments
+'''
+
+distributed_ollama = '''
+Multiple Ollama instances for high availability:
+- Load distribution across instances
+- Model specialization per instance
+- Improved fault tolerance
+- Better resource utilization
+'''
+
+gpu_optimized = '''
+GPU-optimized deployment for performance:
+- Models distributed across available GPUs
+- Automatic GPU selection based on model size
+- Dynamic scaling based on demand
+- Optimal memory allocation strategies
+'''

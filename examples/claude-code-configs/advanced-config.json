@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "ai-agent-delegation": {
+      "type": "http",
+      "url": "http://localhost:8000/mcp",
+      "name": "AI Agent Task Delegation",
+      "description": "Advanced configuration with custom agent settings and model preferences",
+      "headers": {
+        "User-Agent": "Claude-Code-Client/1.0",
+        "X-Agent-Type": "claude-code",
+        "X-Client-Version": "2025.1"
+      },
+      "timeout": 30000,
+      "retries": 3,
+      "env": {
+        "AGENT_ID": "claude_code_advanced",
+        "AGENT_CAPABILITIES": "coding,analysis,writing,research,debugging,architecture",
+        "AGENT_COMPLEXITY_MIN": "4.0",
+        "AGENT_COMPLEXITY_MAX": "9.0",
+        "AGENT_CONTEXT_LIMIT": "128000",
+        "MODEL_PREFERENCES": "llama3.1:70b,codellama:13b,mixtral:8x7b",
+        "CLARIFICATION_ENABLED": "true",
+        "QUALITY_MONITORING": "true",
+        "AUTO_MODEL_SELECTION": "true"
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "ai-agent-delegation": {
+      "type": "http",
+      "url": "http://localhost:8000/mcp",
+      "name": "AI Agent Task Delegation (Project Scoped)",
+      "description": "Project-specific configuration for team collaboration",
+      "scope": "project",
+      "env": {
+        "AGENT_ID": "${USER}_${PROJECT_NAME}_claude",
+        "AGENT_CAPABILITIES": "coding,testing,documentation,code-review",
+        "AGENT_COMPLEXITY_MIN": "2.0",
+        "AGENT_COMPLEXITY_MAX": "7.0",
+        "AGENT_CONTEXT_LIMIT": "64000",
+        "PROJECT_ID": "${PWD##*/}",
+        "PROJECT_TYPE": "web-development",
+        "MODEL_PREFERENCES": "codellama:7b,llama3.1:8b",
+        "TEAM_COLLABORATION": "true",
+        "AUTO_TASK_ROUTING": "true",
+        "SPECIALIZATION": {
+          "frontend": "llama3.1:8b",
+          "backend": "codellama:7b",
+          "database": "codellama:7b",
+          "testing": "llama3.1:8b",
+          "documentation": "mistral:7b"
+        }
+      }
+    }
+  }
+}

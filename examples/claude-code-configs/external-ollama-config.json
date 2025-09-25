@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "ai-agent-delegation": {
+      "type": "http",
+      "url": "http://localhost:8000/mcp",
+      "name": "AI Agent Task Delegation (External Ollama)",
+      "description": "Configuration for external Ollama server at 192.168.2.188",
+      "env": {
+        "AGENT_ID": "claude_code_external_ollama",
+        "AGENT_CAPABILITIES": "coding,analysis,writing,research",
+        "AGENT_COMPLEXITY_MIN": "3.0",
+        "AGENT_COMPLEXITY_MAX": "8.0",
+        "AGENT_CONTEXT_LIMIT": "32000",
+        "OLLAMA_URL": "http://192.168.2.188:11434",
+        "OLLAMA_HOST": "192.168.2.188",
+        "OLLAMA_PORT": "11434",
+        "MODEL_PREFERENCES": "llama3.1:8b,codellama:7b,mistral:7b",
+        "PREFERRED_USE_CASES": {
+          "coding": "codellama:7b",
+          "analysis": "llama3.1:8b",
+          "writing": "mistral:7b",
+          "research": "llama3.1:8b"
+        }
+      }
+    }
+  }
+}

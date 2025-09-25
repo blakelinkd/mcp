@@ -1,0 +1,39 @@
+# Docker Compose override for external Ollama server
+# Use this when Ollama is running on a separate host
+
+version: '3.8'
+
+services:
+  # Remove local Ollama service when using external server
+  # This override disables the local Ollama container
+
+  mcp-server:
+    environment:
+      # Override Ollama URL to point to external server
+      - OLLAMA_URL=${OLLAMA_URL:-http://192.168.2.188:11434}
+      - OLLAMA_HOST=${OLLAMA_HOST:-192.168.2.188}
+      - OLLAMA_PORT=${OLLAMA_PORT:-11434}
+    # Remove Ollama dependency completely
+    depends_on:
+      redis:
+        condition: service_healthy
+    # Add healthcheck for external Ollama connectivity
+    healthcheck:
+      test: |
+        curl -f http://localhost:8000/health &&
+        curl -f ${OLLAMA_URL:-http://192.168.2.188:11434}/api/tags
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+
+# No Ollama volume needed when using external server
+volumes:
+  redis_data:
+    driver: local
+  agent_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
