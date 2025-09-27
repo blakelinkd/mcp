@@ -24,7 +24,7 @@ up-external-ollama: ## Start services using external Ollama server
 dev: ## Start services in development mode with hot reload (external Ollama)
 	docker-compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.external-ollama.yml up -d
 	@echo "Development environment started with external Ollama!"
-	@echo "MCP Server: http://localhost:8000"
+	@echo "MCP Server: http://localhost:8001"
 	@echo "External Ollama API: ${OLLAMA_URL:-http://192.168.2.188:11434}"
 	@echo "Redis Commander: http://localhost:8081"
 	@echo "Logs: make logs"
@@ -32,7 +32,7 @@ dev: ## Start services in development mode with hot reload (external Ollama)
 dev-local-ollama: ## Start development environment with local Ollama
 	docker-compose -f docker-compose.yml -f docker-compose.dev.yml --profile local-ollama up -d
 	@echo "Development environment started with local Ollama!"
-	@echo "MCP Server: http://localhost:8000"
+	@echo "MCP Server: http://localhost:8001"
 	@echo "Local Ollama API: http://localhost:11434"
 	@echo "Redis Commander: http://localhost:8081"
 	@echo "Logs: make logs"
@@ -40,7 +40,7 @@ dev-local-ollama: ## Start development environment with local Ollama
 dev-tools: ## Start with additional development tools
 	docker-compose -f docker-compose.yml -f docker-compose.dev.yml --profile dev-tools up -d
 	@echo "Development environment with tools started!"
-	@echo "MCP Server: http://localhost:8000"
+	@echo "MCP Server: http://localhost:8001"
 	@echo "Ollama API: http://localhost:11434"
 	@echo "Ollama WebUI: http://localhost:3001"
 	@echo "Redis Commander: http://localhost:8081"
@@ -48,7 +48,7 @@ dev-tools: ## Start with additional development tools
 monitor: ## Start with monitoring stack (Prometheus + Grafana)
 	docker-compose --profile monitoring up -d
 	@echo "Monitoring stack started!"
-	@echo "MCP Server: http://localhost:8000"
+	@echo "MCP Server: http://localhost:8001"
 	@echo "Prometheus: http://localhost:9090"
 	@echo "Grafana: http://localhost:3000 (admin/admin123)"
 

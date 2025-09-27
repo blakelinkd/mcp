@@ -27,7 +27,7 @@ The AI Agent Task Delegation MCP Server enables Claude Code users to:
 # Add the AI Agent Task Delegation MCP server
 claude mcp add ai-agent-delegation --scope user \
   --transport http \
-  --url http://localhost:8000/mcp \
+  --url http://localhost:8001/mcp \
   --name "AI Agent Task Delegation"
 
 # Verify installation
@@ -44,7 +44,7 @@ Edit `~/.claude.json` file directly:
   "mcpServers": {
     "ai-agent-delegation": {
       "type": "http",
-      "url": "http://localhost:8000/mcp",
+      "url": "http://localhost:8001/mcp",
       "name": "AI Agent Task Delegation",
       "description": "Task delegation and AI agent coordination system",
       "env": {
@@ -66,7 +66,7 @@ For project-specific access, create `.mcp.json` in your project root:
   "mcpServers": {
     "ai-agent-delegation": {
       "type": "http",
-      "url": "http://localhost:8000/mcp",
+      "url": "http://localhost:8001/mcp",
       "scope": "project",
       "env": {
         "PROJECT_ID": "${PWD##*/}",
@@ -92,7 +92,7 @@ export AGENT_COMPLEXITY_MAX="8.0"
 export AGENT_CONTEXT_LIMIT="32000"
 
 # Server Connection
-export MCP_SERVER_URL="http://localhost:8000/mcp"
+export MCP_SERVER_URL="http://localhost:8001/mcp"
 export OLLAMA_PREFERRED_MODELS="llama3.1:8b,codellama:7b,mistral:7b"
 
 # Performance

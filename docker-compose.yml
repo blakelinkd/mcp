@@ -71,7 +71,7 @@ services:
     container_name: ai-agent-mcp-server
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "8001:8001"
     volumes:
       - ./config:/app/config:ro
       - ./logs:/app/logs
@@ -81,7 +81,7 @@ services:
       - OLLAMA_URL=${OLLAMA_URL:-http://192.168.2.188:11434}
       - LOG_LEVEL=INFO
       - MCP_SERVER_HOST=0.0.0.0
-      - MCP_SERVER_PORT=8000
+      - MCP_SERVER_PORT=8001
       - COMPLEXITY_MODEL_ENABLED=true
       - CONTEXT_MANAGEMENT_ENABLED=true
       - QUALITY_LOGGING_ENABLED=true
@@ -100,7 +100,7 @@ services:
         condition: service_healthy
     # Remove Ollama dependency when using external server
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
       interval: 30s
       timeout: 10s
       retries: 3
