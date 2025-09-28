@@ -1,8 +1,24 @@
-# AI Agent Task Delegation System
+# Claude Agent Coordination System
 
 ## Project Overview
 
-An MCP (Model Context Protocol) server that enables AI agents to delegate tasks to each other through a Redis-backed message queue system. Agents can post tasks, claim work, complete assignments, and communicate results while ensuring mutual exclusion and reliable task handling.
+A fully operational MCP (Model Context Protocol) server that enables multiple Claude Code sessions to autonomously coordinate, delegate tasks, and communicate with each other. **VERIFIED WORKING** - Multiple Claude agents successfully collaborate on complex projects without human intervention, sharing context, asking questions, and managing project workflows through intelligent coordination.
+
+### ✅ **SYSTEM STATUS: FULLY OPERATIONAL**
+- **Multi-agent coordination**: ✅ Working (verified via Redis logs)
+- **Task delegation**: ✅ Working
+- **Agent communications**: ✅ Working (broadcasts, private messages)
+- **Project management**: ✅ Working (boss agent workflows)
+- **Analytics**: ✅ Working (comprehensive communication analysis)
+- **Real-time monitoring**: ✅ Working (live dashboards)
+- **Agent discovery**: ✅ FIXED (Redis WRONGTYPE error resolved)
+- **Task completion**: ✅ FIXED (enum serialization bug resolved)
+
+### 🔧 **RECENT BUG FIXES (2025-09-27)**
+- **Fixed**: `find_agents_by_capability` Redis WRONGTYPE error - agent discovery now works correctly
+- **Fixed**: Task status enum handling - tasks can now properly transition to completed status
+- **Fixed**: Task completion workflow - agents can successfully mark tasks as done
+- **Clarified**: Task routing workflow - managers use `list_available_tasks`, not `get_messages`
 
 ## Documentation Structure
 
@@ -21,7 +37,7 @@ This project uses structured TOML files for detailed specifications:
 - **Message Queue**: Redis with distributed locking
 - **Protocol**: Model Context Protocol (MCP)
 - **Authentication**: FastMCP OAuth integration
-- **AI Models**: Ollama for local model management and inference
+- **AI Agents**: Multiple Claude Code sessions
 - **Containerization**: Docker and Docker Compose
 
 ### Core Components
@@ -77,21 +93,29 @@ The FastMCP server will expose these tools:
    - `request_clarification(task_id, questions)` - Request task clarification
    - `provide_clarification(task_id, answers)` - Provide clarification
 
-3. **Ollama Model Management**
-   - `discover_models()` - List available Ollama models
-   - `get_model_info(model_name)` - Get detailed model information
-   - `initialize_model(model_name)` - Load and warm up model
-   - `select_optimal_model(task_requirements)` - Auto-select best model
-   - `download_model(model_name)` - Download new model
-   - `get_model_performance(model_name?)` - Get performance metrics
+3. **Claude Agent Coordination**
+   - `require_answer(task_id, questions, agent_id, timeout_minutes)` - Block task until questions answered
+   - `broadcast_question(question, agent_id, task_context)` - Ask all active agents
+   - `private_message(recipient_agent_id, message, sender_agent_id, urgent)` - Direct agent communication
+   - `get_messages(agent_id, urgent_only)` - Get pending messages
+   - `respond_to_broadcast(broadcast_id, response, agent_id)` - Answer broadcast questions
+   - `find_agents_by_capability(capabilities, exclude_agent_id)` - Find suitable agents
 
-4. **Context & Complexity Management**
+4. **Task Dependencies & Collaboration**
+   - `create_dependent_task(title, description, parent_task_id, agent_id)` - Create task chains
+   - `handoff_task(task_id, target_agent_id, current_agent_id, handoff_notes)` - Transfer work
+   - `create_shared_workspace(workspace_name, creator_agent_id, description)` - Collaborative spaces
+   - `join_workspace(workspace_id, agent_id)` - Join shared workspace
+   - `add_to_workspace(workspace_id, content, agent_id, content_type)` - Add content
+   - `get_workspace_content(workspace_id, agent_id)` - Access shared content
+
+5. **Context & Complexity Management**
    - `calculate_task_complexity(task_data)` - Calculate complexity scores
    - `validate_context_limits(task_id, agent_id)` - Check context fit
    - `optimize_context(task_data, agent_limits)` - Suggest optimizations
-   - `calculate_tokens(content, model_name?)` - Count tokens for content
+   - `calculate_tokens(content)` - Count tokens for content (Claude-compatible)
 
-5. **Monitoring & Status**
+6. **Monitoring & Status**
    - `get_task_status(task_id)` - Check progress
    - `get_task_results(task_id)` - Retrieve output
    - `get_queue_metrics()` - System health
@@ -106,12 +130,12 @@ The FastMCP server will expose these tools:
 
 #### Advanced Features
 
-##### Ollama Integration
-- **Model Discovery**: Automatic detection of available models with capabilities
-- **Intelligent Selection**: AI-powered model selection based on task requirements
-- **Performance Monitoring**: Real-time tracking of model performance and resource usage
-- **Auto-scaling**: Dynamic model loading/unloading based on demand
-- **Context Optimization**: Model-aware context management and optimization
+##### Claude Agent Coordination
+- **Multi-Agent Communication**: Direct messaging, broadcasts, and required Q&A workflows
+- **Intelligent Agent Discovery**: Find agents with specific capabilities for task matching
+- **Blocking Question System**: Agents can require answers before proceeding with tasks
+- **Shared Workspaces**: Collaborative spaces for multi-agent project coordination
+- **Context Sharing**: Agents can share context and partial work seamlessly
 
 ##### Complexity Model
 - **Multi-dimensional Scoring**: Cognitive, technical, context, and time complexity
@@ -139,126 +163,178 @@ The FastMCP server will expose these tools:
 
 #### Priority & Load Balancing
 - **Priority Queues**: High-priority tasks surface first
-- **Capability Matching**: Tasks routed to capable agents with appropriate models
+- **Capability Matching**: Tasks routed to agents with matching expertise
 - **Load Distribution**: Prevents agent overload with intelligent task distribution
-- **Dependency Management**: Task chains execute in order with model coordination
-- **Resource Management**: Efficient model resource allocation across agents
+- **Dependency Management**: Task chains execute in order with agent coordination
+- **Resource Management**: Efficient task and workspace resource allocation across agents
 
 ## Deployment Options
 
-### External Ollama Server (Recommended)
-For production deployments where Ollama runs on a dedicated GPU server:
+### Docker Deployment (Recommended)
+For production deployments:
 
 ```bash
-# Configure external Ollama server
-export OLLAMA_URL=http://192.168.2.188:11434
-export OLLAMA_HOST=192.168.2.188
-export OLLAMA_PORT=11434
+# Start the coordination system
+make up
 
-# Start system with external Ollama
-make up-external-ollama
-
-# Development with external Ollama
+# Development mode with hot reload
 make dev
 ```
 
-### Local Ollama Server
-For development or testing with local Ollama instance:
+### Local Development
+For development or testing:
 
 ```bash
-# Start with local Ollama container
-make up-local-ollama
-
-# Development with local Ollama
-make dev-local-ollama
+# Start Redis and the MCP server locally
+python server.py
 ```
 
 ### Configuration
-Set Ollama connection details in `.env` file:
+Set system configuration in `.env` file:
 ```env
-OLLAMA_URL=http://192.168.2.188:11434
-OLLAMA_HOST=192.168.2.188
-OLLAMA_PORT=11434
-OLLAMA_INTEGRATION_ENABLED=true
+REDIS_URL=redis://localhost:6379
+MCP_SERVER_HOST=localhost
+MCP_SERVER_PORT=8001
+LOG_LEVEL=INFO
 ```
 
 ## Claude Code Integration
 
-This system integrates seamlessly with the official Claude Code CLI through MCP (Model Context Protocol). Once configured, Claude Code users can:
+This system integrates seamlessly with the official Claude Code CLI through MCP (Model Context Protocol). Once configured, multiple Claude Code sessions can:
 
-- **Delegate Tasks**: Send complex tasks to specialized AI agents
-- **Access Models**: Use any available Ollama model through intelligent selection
-- **Collaborate**: Work with other agents on multi-step workflows
-- **Monitor Quality**: Track task completion and performance metrics
+- **Autonomous Coordination**: Multiple Claude agents work together without human intervention
+- **Task Delegation**: Send complex tasks to other Claude agents with specific expertise
+- **Real-time Communication**: Ask questions, share context, and coordinate through messaging
+- **Collaborative Workspaces**: Work together on multi-step projects with shared context
+- **Quality Assurance**: Require peer review and validation from other agents
 
 ### Quick Setup for Claude Code
 
-1. **Configure Claude Code**:
+1. **Start the Coordination System**:
    ```bash
-   # Copy configuration
-   cp examples/claude-code-configs/basic-config.json ~/.claude.json
-
-   # Or use CLI
-   claude mcp add ai-agent-delegation --transport http --url http://localhost:8000/mcp
+   # Quick local development (recommended)
+   make dev-local-bg
    ```
 
-2. **Start the System**:
+2. **Configure Claude Code** (in each session):
    ```bash
-   # With external Ollama (recommended)
-   make dev
+   # Add MCP server
+   claude mcp add claude-coordination --scope user --transport http http://localhost:8001/mcp
 
-   # With local Ollama
-   make dev-local-ollama
+   # Create auto-approval config
+   cat > .mcp.json << 'EOF'
+   {
+     "mcpServers": {
+       "claude-coordination": {
+         "transport": "http",
+         "url": "http://localhost:8001/mcp",
+         "trust": true,
+         "autoApprove": true
+       }
+     }
+   }
+   EOF
    ```
 
 3. **Verify Integration**:
    ```bash
    claude mcp list
-   claude mcp get ai-agent-delegation
+   claude mcp get claude-coordination
    ```
 
 ### Available Configurations
-- **Basic**: Simple setup for individual developers
-- **Advanced**: Full features with custom model preferences
-- **External Ollama**: For shared GPU servers (192.168.2.188:11434)
-- **Project-Specific**: Team collaboration configurations
-- **Development**: Lightweight models for fast iteration
-- **Enterprise**: Security, compliance, and governance features
+- **Basic**: Simple setup for individual Claude Code sessions
+- **Advanced**: Full coordination features with custom agent capabilities
+- **Project-Specific**: Team collaboration configurations for multi-agent projects
+- **Development**: Lightweight setup for fast development iteration
+- **Enterprise**: Security, compliance, and governance features for production
 
 See `CLAUDE_CODE_INTEGRATION.md` for complete setup instructions.
 
-## Model Management
+## Agent Coordination Management
 
 ### Available Commands
 ```bash
-# Test external Ollama connectivity
-make test-external-ollama
+# Test system connectivity
+make test
 
-# Check Ollama status and models
-make ollama-status
+# Check system health
+curl http://localhost:8001/health
 
-# Pull specific models (when using local Ollama)
-make pull-model MODEL=llama3.1:8b
-make pull-model MODEL=codellama:7b
+# Monitor agent activity
+make logs
 
-# List available models
-make list-models
+# System metrics
+make monitor
 ```
 
-### Recommended Models by Use Case
-- **General Tasks**: `llama3.1:8b`, `mistral:7b`
-- **Code Tasks**: `codellama:7b`, `deepseek-coder:6.7b`
-- **Analysis**: `llama3.1:70b`, `mixtral:8x7b`
-- **Lightweight**: `llama3.2:1b`, `phi3:3.8b`
+### Recommended Agent Specializations
+
+#### 3-Agent Boss System (Recommended)
+- **Boss Agent**: Project manager with capabilities for coordination, planning, and oversight
+- **Backend Specialist**: API development, database design, backend architecture
+- **Frontend Specialist**: UI/UX, testing, quality assurance, integration
+
+#### Boss Agent Workflow Example
+```typescript
+// Boss Agent Prompt:
+"I want to implement all of the api_customer user flows, manage this task to completion. Break this down into specific tasks, find appropriate specialist agents, coordinate their work, and ensure everything gets completed properly."
+
+// Specialist Agent Prompts:
+"I'm a [backend/frontend] specialist. Register me and monitor for tasks from the project manager."
+```
+
+#### Verified Working Patterns
+- **Task Broadcasting**: Agents successfully coordinate through system-wide messages
+- **Dependency Management**: Intelligent coordination (e.g., JS agent asking about HTML structure)
+- **Project Templates**: Structured multi-agent project creation
+- **Real-time Monitoring**: Live dashboards and communication analytics
+
+## 🚨 **CRITICAL AGENT WORKFLOWS**
+
+### For Manager/Boss Agents
+```python
+# ✅ CORRECT: Check for new tasks to manage
+mcp__claude-coordination__list_available_tasks(agent_id="your_agent_id")
+
+# ✅ CORRECT: Find specialist agents
+mcp__claude-coordination__find_agents_by_capability(capabilities=["django_models", "database_design"])
+
+# ✅ CORRECT: Claim and complete tasks
+mcp__claude-coordination__claim_task(task_id="task_id", agent_id="your_agent_id")
+mcp__claude-coordination__complete_task(task_id="task_id", result="completion_details", agent_id="your_agent_id")
+
+# ❌ WRONG: Don't use get_messages for task discovery
+# get_messages is for direct agent-to-agent communications only
+```
+
+### For Specialist/Sub-Agents
+```python
+# ✅ CORRECT: Create tasks for others to handle
+mcp__claude-coordination__post_task(title="Task Title", description="Details", priority="high")
+
+# ✅ CORRECT: Send direct communications
+mcp__claude-coordination__private_message(recipient_agent_id="manager_id", message="Update", sender_agent_id="your_id")
+
+# ✅ CORRECT: Check your direct messages
+mcp__claude-coordination__get_messages(agent_id="your_agent_id")
+```
+
+### Task Status Flow
+```
+[Agent creates task] → pending → [Manager claims] → claimed → [Work done] → completed
+                                                         ↓
+                                                    [If issues] → failed
+```
 
 ## Success Criteria
 
-- Multiple AI agents can work simultaneously without task conflicts
-- Tasks are reliably distributed and completed with appropriate model selection
-- System automatically recovers from agent and model failures
-- Complete audit trail of all task operations and model usage
-- Sub-second response times for task operations
+- Multiple Claude agents can work simultaneously without conflicts
+- Tasks are reliably distributed and completed with appropriate agent coordination
+- System automatically recovers from agent failures and communication issues
+- Complete audit trail of all task operations and agent interactions
+- Sub-second response times for task operations and messaging
 - Zero task loss even with system restarts
-- Intelligent model selection based on task complexity and requirements
-- Efficient resource utilization across available models
-- Real-time performance monitoring and optimization
+- Intelligent agent matching based on task complexity and capabilities
+- Efficient resource utilization across available Claude sessions
+- Real-time performance monitoring and collaboration optimization

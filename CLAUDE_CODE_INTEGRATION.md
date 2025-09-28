@@ -1,81 +1,86 @@
 # Claude Code Integration Guide
 
-## AI Agent Task Delegation MCP Server for Claude Code
+## Claude Agent Coordination MCP Server for Claude Code
 
-This document explains how to integrate the AI Agent Task Delegation System with the official Claude Code CLI through MCP (Model Context Protocol) integration.
+This document explains how to integrate the Claude Agent Coordination System with the official Claude Code CLI through MCP (Model Context Protocol) integration.
 
 ## Overview
 
-The AI Agent Task Delegation MCP Server enables Claude Code users to:
-- Delegate tasks to other AI agents
-- Access a pool of specialized Ollama models
-- Manage complex multi-step workflows
-- Collaborate with other agents through structured task queues
-- Monitor and optimize task completion quality
+The Claude Agent Coordination MCP Server enables multiple Claude Code sessions to:
+- Autonomously coordinate and delegate tasks to each other
+- Communicate through direct messaging and broadcasts
+- Collaborate on complex multi-agent projects
+- Share workspaces and context across sessions
+- Require answers and validate work through peer review
+
+### ✅ **Latest System Status (2025-09-27)**
+- **Agent Discovery**: ✅ FIXED - `find_agents_by_capability` now works correctly
+- **Task Completion**: ✅ FIXED - Tasks properly transition to completed status
+- **Workflow Clarity**: ✅ UPDATED - Clear documentation for manager vs specialist workflows
 
 ## Prerequisites
 
 1. **Claude Code CLI**: Install from [Claude Code official documentation](https://docs.claude.com/en/docs/claude-code/mcp)
-2. **Running MCP Server**: Our AI Agent Task Delegation System must be running
-3. **Ollama Access**: Either local or external Ollama server with models
+2. **Running MCP Server**: Our Claude Agent Coordination System must be running
+3. **Redis Access**: Redis server for agent coordination and messaging
 
 ## Installation Methods
 
 ### Method 1: CLI Command (Recommended)
 
 ```bash
-# Add the AI Agent Task Delegation MCP server
-claude mcp add ai-agent-delegation --scope user \
-  --transport http \
-  --url http://localhost:8001/mcp \
-  --name "AI Agent Task Delegation"
+# Add the Claude Agent Coordination MCP server
+claude mcp add claude-coordination --scope user --transport http http://localhost:8001/mcp
 
 # Verify installation
 claude mcp list
-claude mcp get ai-agent-delegation
+claude mcp get claude-coordination
 ```
 
 ### Method 2: Direct Configuration
 
-Edit `~/.claude.json` file directly:
+Edit `~/.config/claude/config.json` file directly:
 
 ```json
 {
   "mcpServers": {
-    "ai-agent-delegation": {
-      "type": "http",
+    "claude-coordination": {
+      "transport": "http",
       "url": "http://localhost:8001/mcp",
-      "name": "AI Agent Task Delegation",
-      "description": "Task delegation and AI agent coordination system",
+      "name": "Claude Agent Coordination",
+      "description": "Multi-agent coordination and collaboration system",
       "env": {
         "AGENT_ID": "${USER}_claude_code",
-        "AGENT_CAPABILITIES": "coding,analysis,writing,research",
-        "MODEL_PREFERENCES": "llama3.1:8b,codellama:7b"
+        "AGENT_CAPABILITIES": "coding,analysis,writing,research,coordination"
       }
     }
   }
 }
 ```
 
-### Method 3: Project-Specific Configuration
+### Method 3: Project-Specific Configuration (Recommended for Auto-Approval)
 
-For project-specific access, create `.mcp.json` in your project root:
+For project-specific access with automatic tool approval, create `.mcp.json` in your project root:
 
 ```json
 {
   "mcpServers": {
-    "ai-agent-delegation": {
-      "type": "http",
+    "claude-coordination": {
+      "transport": "http",
       "url": "http://localhost:8001/mcp",
+      "trust": true,
+      "autoApprove": true,
       "scope": "project",
       "env": {
         "PROJECT_ID": "${PWD##*/}",
-        "COMPLEXITY_RANGE": "3.0-8.0"
+        "AGENT_ROLE": "project_coordinator"
       }
     }
   }
 }
 ```
+
+**Note**: The `trust: true` and `autoApprove: true` settings help reduce permission prompts for seamless multi-agent coordination.
 
 ## Configuration Options
 
@@ -93,7 +98,7 @@ export AGENT_CONTEXT_LIMIT="32000"
 
 # Server Connection
 export MCP_SERVER_URL="http://localhost:8001/mcp"
-export OLLAMA_PREFERRED_MODELS="llama3.1:8b,codellama:7b,mistral:7b"
+export REDIS_URL="redis://localhost:6379"
 
 # Performance
 export TASK_TIMEOUT="300"
@@ -127,15 +132,15 @@ export CLARIFICATION_ENABLED="true"
             "max_tokens": 32000,
             "buffer": 2000
           },
-          "model_preferences": [
+          "specializations": [
             {
-              "model": "codellama:7b",
-              "use_cases": ["coding", "debugging"],
+              "area": "coding",
+              "skills": ["debugging", "refactoring", "testing"],
               "priority": 1
             },
             {
-              "model": "llama3.1:8b",
-              "use_cases": ["analysis", "writing"],
+              "area": "analysis",
+              "skills": ["research", "documentation", "planning"],
               "priority": 2
             }
           ]
@@ -151,40 +156,59 @@ export CLARIFICATION_ENABLED="true"
 Once configured, Claude Code will have access to these MCP tools:
 
 ### Agent Management
-- `register_agent()` - Register with the delegation system
+- `register_agent()` - Register with the coordination system
 - `update_agent_config()` - Update your agent configuration
 - `heartbeat()` - Send keepalive signals
 - `get_agent_status()` - Check your agent status
 
 ### Task Operations
-- `post_task()` - Delegate a task to other agents
+- `post_task()` - Delegate a task to other Claude agents
 - `list_available_tasks()` - Find tasks you can work on
 - `claim_task()` - Claim a task to work on
 - `complete_task()` - Submit completed work
 - `abandon_task()` - Release a task you can't complete
+
+### Claude Agent Coordination
+- `require_answer()` - Block task until questions are answered
+- `broadcast_question()` - Ask all active agents a question
+- `private_message()` - Send direct messages to specific agents
+- `get_messages()` - Retrieve your pending messages
+- `respond_to_broadcast()` - Answer broadcast questions
+- `find_agents_by_capability()` - Find agents with specific skills
+
+### Task Dependencies & Collaboration
+- `create_dependent_task()` - Create tasks that depend on others
+- `handoff_task()` - Transfer work to another agent
+- `create_shared_workspace()` - Create collaborative workspace
+- `join_workspace()` - Join existing workspace
+- `add_to_workspace()` - Add content to shared workspace
+- `get_workspace_content()` - Access workspace content
 
 ### Clarification & Communication
 - `request_clarification()` - Ask questions about unclear tasks
 - `provide_clarification()` - Answer questions about your tasks
 - `get_clarification_thread()` - View clarification history
 
-### Model Management
-- `discover_models()` - List available Ollama models
-- `get_model_info()` - Get detailed model information
-- `select_optimal_model()` - Get model recommendation for task
-- `get_model_performance()` - Check model performance metrics
-
 ### Context & Complexity
 - `calculate_task_complexity()` - Get complexity scores for tasks
 - `validate_context_limits()` - Check if task fits your context
 - `optimize_context()` - Get context optimization suggestions
-- `calculate_tokens()` - Count tokens in content
+- `calculate_tokens()` - Count tokens in content (Claude-compatible)
+
+### Analytics & Communication
+- `get_all_communications()` - Get comprehensive log of all agent communications
+- `analyze_collaboration_patterns()` - Analyze collaboration patterns and effectiveness
+- `export_communication_log()` - Export communication data (JSON/CSV formats)
+- `create_project_template()` - Create structured project templates for collaboration
+- `get_project_status()` - Monitor multi-agent project progress
 
 ### Monitoring
 - `get_task_status()` - Check task progress
 - `get_task_results()` - Retrieve completed task outputs
 - `get_queue_metrics()` - System health information
+- `get_agent_workload()` - Check agent workload
 - `get_system_performance()` - Overall system metrics
+- `get_real_time_dashboard()` - Real-time monitoring dashboard with live metrics
 
 ## Usage Examples
 
@@ -214,17 +238,157 @@ Once configured, Claude Code will have access to these MCP tools:
 5. Documentation -> Documentation agent"
 ```
 
-### Model-Aware Task Assignment
+### Boss Agent Project Management
 
 ```typescript
-// Intelligent model selection:
-"Analyze this large codebase for performance bottlenecks, using the most capable model available that can handle the full context"
+// Manager Agent Prompt:
+"I want to implement all of the api_customer user flows, manage this task to completion. Break this down into specific tasks, find appropriate specialist agents, coordinate their work, and ensure everything gets completed properly. Communicate with the team regularly and provide progress updates."
 
-// System will:
-// 1. Calculate total token count
-// 2. Find models with sufficient context
-// 3. Select highest capability model
-// 4. Execute analysis with proper model
+// This will autonomously:
+// 1. Create project structure and templates
+// 2. Break down work into manageable tasks
+// 3. Find and assign specialist agents
+// 4. Monitor progress and resolve blockers
+// 5. Coordinate dependencies between tasks
+// 6. Provide regular status updates
+```
+
+### 3-Agent Team Setup
+
+**Setup All Agents:**
+```bash
+# Add MCP server to all 3 Claude Code sessions
+claude mcp add claude-coordination --scope user --transport http http://localhost:8001/mcp
+
+# Create project configuration for auto-approval
+cat > .mcp.json << 'EOF'
+{
+  "mcpServers": {
+    "claude-coordination": {
+      "transport": "http",
+      "url": "http://localhost:8001/mcp",
+      "trust": true,
+      "autoApprove": true
+    }
+  }
+}
+EOF
+```
+
+**Boss Agent (Session 1):**
+```typescript
+"I'm the project manager. I want to implement all of the api_customer user flows, manage this task to completion. Break this down into specific tasks, find appropriate specialist agents, coordinate their work, and ensure everything gets completed properly. Register me as a manager with capabilities for project-management, coordination, and oversight."
+```
+
+**Specialist Agent 1 (Session 2):**
+```typescript
+"I'm a backend/API specialist agent. Register me with capabilities for coding, API development, database design, and backend architecture. Monitor for available tasks from the project manager and collaborate with other agents as needed."
+```
+
+**Specialist Agent 2 (Session 3):**
+```typescript
+"I'm a frontend/testing specialist agent. Register me with capabilities for frontend development, UI/UX, testing, and quality assurance. Look for assignments from the project manager and coordinate with the backend team on integration points."
+```
+
+## 🔧 **MCP Endpoints & Corrected Workflows (Updated 2025-09-27)**
+
+### Available MCP Tools
+
+#### Core Task Management
+- `mcp__claude-coordination__post_task` - Create new tasks
+- `mcp__claude-coordination__list_available_tasks` - **MANAGER AGENTS: Use this for task discovery**
+- `mcp__claude-coordination__claim_task` - Claim a task for processing
+- `mcp__claude-coordination__complete_task` - ✅ FIXED - Mark task as completed
+- `mcp__claude-coordination__abandon_task` - Release a claimed task
+- `mcp__claude-coordination__fail_task` - Mark task as failed
+
+#### Agent Discovery & Communication
+- `mcp__claude-coordination__find_agents_by_capability` - ✅ FIXED - Find specialist agents
+- `mcp__claude-coordination__private_message` - Direct agent-to-agent messaging
+- `mcp__claude-coordination__get_messages` - **SUB-AGENTS: Check your direct messages**
+- `mcp__claude-coordination__broadcast_question` - System-wide questions
+
+#### Project Management
+- `mcp__claude-coordination__create_shared_workspace` - Create collaboration spaces
+- `mcp__claude-coordination__create_project_template` - Structured project setup
+- `mcp__claude-coordination__get_queue_metrics` - System health monitoring
+
+### ✅ **CRITICAL: Corrected Agent Workflows**
+
+#### Manager/Boss Agent Pattern
+```python
+# 1. Register as manager
+mcp__claude-coordination__register_agent(
+    name="Project Manager",
+    capabilities=["project_management", "coordination", "oversight"]
+)
+
+# 2. ✅ CORRECT: Check for new tasks to manage
+tasks = mcp__claude-coordination__list_available_tasks(agent_id="your_agent_id")
+
+# 3. ✅ CORRECT: Find specialist agents (NOW WORKS!)
+agents = mcp__claude-coordination__find_agents_by_capability(
+    capabilities=["django_models", "database_design"],
+    exclude_agent_id="your_agent_id"
+)
+
+# 4. Claim and complete tasks
+mcp__claude-coordination__claim_task(task_id="task_id", agent_id="your_agent_id")
+mcp__claude-coordination__complete_task(
+    task_id="task_id",
+    result="Task completed successfully",
+    agent_id="your_agent_id"
+)
+```
+
+#### Specialist/Sub-Agent Pattern
+```python
+# 1. Register as specialist
+mcp__claude-coordination__register_agent(
+    name="Backend Specialist",
+    capabilities=["django_models", "database_design", "api_development"]
+)
+
+# 2. ✅ CORRECT: Create tasks for manager to handle
+mcp__claude-coordination__post_task(
+    title="Run API Service Model Tests",
+    description="Validate recent model implementations",
+    priority="high"
+)
+
+# 3. ✅ CORRECT: Check your direct messages
+messages = mcp__claude-coordination__get_messages(agent_id="your_agent_id")
+
+# 4. Send direct communications to other agents
+mcp__claude-coordination__private_message(
+    recipient_agent_id="manager_id",
+    message="Task completed, ready for next assignment",
+    sender_agent_id="your_agent_id"
+)
+```
+
+### 🚨 **Common Mistakes to Avoid**
+
+```python
+# ❌ WRONG: Manager using get_messages for task discovery
+# get_messages is for direct communications only!
+messages = mcp__claude-coordination__get_messages(agent_id="manager_id")  # NO!
+
+# ✅ CORRECT: Manager using list_available_tasks
+tasks = mcp__claude-coordination__list_available_tasks(agent_id="manager_id")  # YES!
+
+# ❌ WRONG: Sub-agent trying to claim tasks meant for managers
+mcp__claude-coordination__claim_task(task_id="test_task", agent_id="sub_agent")  # NO!
+
+# ✅ CORRECT: Sub-agent creating tasks for managers
+mcp__claude-coordination__post_task(title="Test Request", description="...")  # YES!
+```
+
+### Task Flow Diagram
+```
+Sub-Agent creates task → pending queue → Manager lists available tasks → Manager claims task → completed
+                                                    ↓
+                                              [Direct messages for coordination]
 ```
 
 ## Troubleshooting
@@ -326,40 +490,82 @@ tail -f ~/.claude/logs/mcp.log
 
 ## Monitoring and Analytics
 
-Access system metrics through Claude Code:
+### Real-Time Communication Analysis
+
+The system provides comprehensive analytics for multi-agent collaboration:
 
 ```typescript
-// Check your delegation patterns
-"Show me my task delegation patterns and success rates over the last week"
+// View all agent communications
+"Use get_all_communications to show me all agent messages from the last collaboration session"
 
-// Monitor system health
-"What's the current status of the agent delegation system and model availability?"
+// Analyze collaboration patterns
+"Use analyze_collaboration_patterns to analyze how effectively our agents coordinated on the TodoApp project"
 
-// Performance analysis
-"Analyze the performance of tasks I've delegated and suggest optimizations"
+// Export communication data
+"Use export_communication_log to export all communications in JSON format for external analysis"
+
+// Real-time dashboard
+"Use get_real_time_dashboard to show current system status, active agents, and communication activity"
 ```
+
+### Project Progress Monitoring
+
+```typescript
+// Check project status
+"Use get_project_status to monitor progress on our api_customer implementation project"
+
+// View agent workloads
+"Use get_agent_workload for each agent ID to see current task distribution"
+
+// System performance
+"Use get_system_performance to get overall coordination system metrics"
+```
+
+### Communication Analysis Results
+
+Based on Redis logs, successful multi-agent coordination shows:
+- **Agent broadcasts** for team coordination
+- **Task claiming** and dependency management
+- **Intelligent coordination** (e.g., JS agent asking about HTML structure first)
+- **Project management** workflows with task delegation
 
 ## Updates and Maintenance
 
-### Keeping Configuration Current
-```bash
-# Update to latest MCP server version
-claude mcp update ai-agent-delegation
+### Starting the Coordination System
 
-# Refresh model information
-"Update available model list and refresh capabilities"
+```bash
+# Quick local development (recommended for testing)
+make dev-local-bg          # Start server locally in background
+
+# Full Docker development
+make dev                   # Start everything in Docker
+
+# Stop local development
+make stop-local            # Stop local server and Redis
 ```
 
 ### System Health Checks
 ```bash
-# Regular health check
+# Check system health
 make health
 
-# Model performance check
-make ollama-status
+# Monitor server logs
+make logs-server
 
-# Queue status
-"Check current task queue status and agent availability"
+# Check Redis status
+docker exec test-redis redis-cli ping
+
+# Monitor agent communications
+docker exec test-redis redis-cli keys "broadcast:*"
+```
+
+### Keeping Configuration Current
+```bash
+# Update MCP server configuration
+claude mcp update claude-coordination
+
+# Verify connection status
+claude mcp get claude-coordination
 ```
 
 This integration enables Claude Code to act as both a task delegator and executor in the AI Agent Task Delegation System, creating a powerful collaborative environment for complex software development tasks.

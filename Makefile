@@ -73,6 +73,39 @@ logs-redis: ## Show Redis logs only
 logs-ollama: ## Show Ollama logs only
 	docker-compose logs -f ollama
 
+# Local development (no Docker)
+dev-local: ## Start MCP server locally with Redis in Docker
+	@echo "Checking if Redis is already running..."
+	@if ! docker ps | grep -q "redis.*6379"; then \
+		echo "Starting Redis in Docker..."; \
+		docker-compose up redis -d; \
+		sleep 2; \
+	else \
+		echo "Redis already running on port 6379"; \
+	fi
+	@echo "Starting MCP server locally..."
+	bash -c "source venv/bin/activate && python server.py"
+
+dev-local-bg: ## Start MCP server locally in background
+	@echo "Checking if Redis is already running..."
+	@if ! docker ps | grep -q "redis.*6379"; then \
+		echo "Starting Redis in Docker..."; \
+		docker-compose up redis -d; \
+		sleep 2; \
+	else \
+		echo "Redis already running on port 6379"; \
+	fi
+	@echo "Starting MCP server locally in background..."
+	bash -c "source venv/bin/activate && python server.py &"
+	@echo "MCP Server started at http://localhost:8001"
+	@echo "To stop: make stop-local"
+
+stop-local: ## Stop local MCP server and Redis
+	@echo "Stopping local development environment..."
+	pkill -f "python server.py" || true
+	docker-compose stop redis
+	@echo "Local development stopped"
+
 # Development tools
 shell: ## Open shell in MCP server container
 	docker-compose exec mcp-server /bin/bash

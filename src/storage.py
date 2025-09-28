@@ -99,7 +99,7 @@ class RedisStorage:
             self.redis.hset(f"task:{task.id}", mapping=task_data)
 
             # Add to status-specific sets
-            self.redis.sadd(f"tasks:{task.status}", task.id)
+            self.redis.sadd(f"tasks:{task.status.value}", task.id)
             self.redis.sadd("tasks:all", task.id)
 
             return True
@@ -135,15 +135,15 @@ class RedisStorage:
     def query_tasks_by_status(self, status: TaskStatus) -> List[str]:
         """Get task IDs by status."""
         try:
-            return list(self.redis.smembers(f"tasks:{status}"))
+            return list(self.redis.smembers(f"tasks:{status.value}"))
         except Exception:
             return []
 
     def update_task_status(self, task_id: str, old_status: TaskStatus, new_status: TaskStatus) -> bool:
         """Update task status and move between sets."""
         try:
-            self.redis.hset(f"task:{task_id}", "status", new_status)
-            self.redis.smove(f"tasks:{old_status}", f"tasks:{new_status}", task_id)
+            self.redis.hset(f"task:{task_id}", "status", new_status.value)
+            self.redis.smove(f"tasks:{old_status.value}", f"tasks:{new_status.value}", task_id)
             return True
         except Exception:
             return False
