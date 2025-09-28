@@ -15,35 +15,12 @@ build: ## Build all Docker images
 up: ## Start all services in production mode
 	docker-compose up -d
 
-up-local-ollama: ## Start all services with local Ollama
-	docker-compose --profile local-ollama up -d
-
-up-external-ollama: ## Start services using external Ollama server
-	docker-compose -f docker-compose.yml -f docker-compose.external-ollama.yml up -d
-
-dev: ## Start services in development mode with hot reload (external Ollama)
-	docker-compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.external-ollama.yml up -d
-	@echo "Development environment started with external Ollama!"
+dev: ## Start services in development mode with hot reload
+	docker-compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+	@echo "Development environment started!"
 	@echo "MCP Server: http://localhost:8001"
-	@echo "External Ollama API: ${OLLAMA_URL:-http://192.168.2.188:11434}"
 	@echo "Redis Commander: http://localhost:8081"
 	@echo "Logs: make logs"
-
-dev-local-ollama: ## Start development environment with local Ollama
-	docker-compose -f docker-compose.yml -f docker-compose.dev.yml --profile local-ollama up -d
-	@echo "Development environment started with local Ollama!"
-	@echo "MCP Server: http://localhost:8001"
-	@echo "Local Ollama API: http://localhost:11434"
-	@echo "Redis Commander: http://localhost:8081"
-	@echo "Logs: make logs"
-
-dev-tools: ## Start with additional development tools
-	docker-compose -f docker-compose.yml -f docker-compose.dev.yml --profile dev-tools up -d
-	@echo "Development environment with tools started!"
-	@echo "MCP Server: http://localhost:8001"
-	@echo "Ollama API: http://localhost:11434"
-	@echo "Ollama WebUI: http://localhost:3001"
-	@echo "Redis Commander: http://localhost:8081"
 
 monitor: ## Start with monitoring stack (Prometheus + Grafana)
 	docker-compose --profile monitoring up -d
@@ -69,9 +46,6 @@ logs-server: ## Show MCP server logs only
 
 logs-redis: ## Show Redis logs only
 	docker-compose logs -f redis
-
-logs-ollama: ## Show Ollama logs only
-	docker-compose logs -f ollama
 
 # Local development (no Docker)
 dev-local: ## Start MCP server locally with Redis in Docker
@@ -113,9 +87,6 @@ shell: ## Open shell in MCP server container
 shell-redis: ## Open Redis CLI
 	docker-compose exec redis redis-cli
 
-shell-ollama: ## Open shell in Ollama container
-	docker-compose exec ollama /bin/bash
-
 # Testing
 test: ## Run all tests
 	docker-compose exec mcp-server python -m pytest tests/ -v
@@ -137,9 +108,6 @@ test-local-composed: ## Run only composed flow tests locally
 
 test-local-docker: ## Run only Docker flow tests locally
 	bash -c "source venv/bin/activate && python -m pytest tests/test_docker_flows.py -v"
-
-test-local-ollama: ## Run only Ollama flow tests locally
-	bash -c "source venv/bin/activate && python -m pytest tests/test_ollama_flows.py -v"
 
 test-local-enhancements: ## Run only enhancement flow tests locally
 	bash -c "source venv/bin/activate && python -m pytest tests/test_enhancement_flows.py -v"
@@ -190,28 +158,10 @@ top: ## Show container resource usage
 # Environment setup
 setup: ## Initial project setup
 	@echo "Setting up AI Agent Task Delegation System..."
-	mkdir -p data/redis data/agent data/ollama logs backups models
+	mkdir -p data/redis data/agent logs backups
 	cp .env.example .env
 	@echo "Please edit .env file with your configuration"
 	@echo "Then run: make build && make dev"
-
-# Ollama model management
-pull-model: ## Pull a specific Ollama model (usage: make pull-model MODEL=llama3.1:8b)
-	docker-compose exec ollama ollama pull $(MODEL)
-
-list-models: ## List available Ollama models
-	docker-compose exec ollama ollama list
-
-remove-model: ## Remove a specific Ollama model (usage: make remove-model MODEL=llama3.1:8b)
-	docker-compose exec ollama ollama rm $(MODEL)
-
-ollama-status: ## Show Ollama status and running models
-	@echo "Ollama API Status:"
-	@curl -s ${OLLAMA_URL:-http://192.168.2.188:11434}/api/tags | jq '.' || echo "Ollama not accessible"
-
-test-external-ollama: ## Test connection to external Ollama server
-	@echo "Testing connection to external Ollama server..."
-	@curl -s ${OLLAMA_URL:-http://192.168.2.188:11434}/api/tags && echo "✓ External Ollama server accessible" || echo "✗ External Ollama server not accessible"
 
 setup-monitoring: ## Setup monitoring configuration
 	mkdir -p config/grafana/provisioning/{dashboards,datasources}

@@ -13,7 +13,7 @@ from fastmcp import FastMCP
 from typing import Dict, Any, List, Optional
 from src.task_system import TaskSystem
 from src.storage import RedisStorage
-from src.models import Task, Agent, TaskPriority, ClarificationThread, OllamaModel, ComplexityScores
+from src.models import Task, Agent, TaskPriority, ClarificationThread, ComplexityScores
 import uvicorn
 import requests
 import json
@@ -1660,19 +1660,9 @@ def get_queue_metrics() -> Dict[str, Any]:
         # Check Redis health
         redis_healthy = storage.ping()
 
-        # Check Ollama health (if configured)
-        ollama_healthy = False
-        try:
-            ollama_url = os.getenv("OLLAMA_URL", "http://localhost:11434")
-            response = requests.get(f"{ollama_url}/api/version", timeout=5)
-            ollama_healthy = response.status_code == 200
-        except:
-            ollama_healthy = False
-
         metrics = {
             "system_health": {
                 "redis": redis_healthy,
-                "ollama": ollama_healthy,
                 "overall": redis_healthy  # Basic health check
             },
             "queue_stats": {
@@ -1743,18 +1733,6 @@ def get_system_performance() -> Dict[str, Any]:
 
         queue_metrics = queue_result["metrics"]
 
-        # Get Ollama performance if available
-        ollama_performance = {}
-        try:
-            models_result = discover_models()
-            if models_result["success"]:
-                ollama_performance = {
-                    "available": True,
-                    "model_count": len(models_result["models"]),
-                    "url": models_result["ollama_url"]
-                }
-        except:
-            ollama_performance = {"available": False}
 
         # Calculate system-wide metrics
         system_performance = {
@@ -1762,7 +1740,6 @@ def get_system_performance() -> Dict[str, Any]:
             "queue_health": queue_metrics["system_health"],
             "task_throughput": queue_metrics["queue_stats"],
             "success_metrics": queue_metrics["performance"],
-            "ollama_integration": ollama_performance,
             "recommendations": []
         }
 
@@ -1773,8 +1750,6 @@ def get_system_performance() -> Dict[str, Any]:
         if queue_metrics["queue_stats"]["pending"] > 50:
             system_performance["recommendations"].append("Large pending queue - consider adding more agents")
 
-        if not ollama_performance.get("available", False):
-            system_performance["recommendations"].append("Ollama integration not available - check connection")
 
         return {
             "success": True,

@@ -81,11 +81,3 @@ class ClarificationThread(BaseModel):
     created_at: datetime = Field(default_factory=datetime.now)
 
 
-class OllamaModel(BaseModel):
-    name: str
-    size: str
-    context_window: int
-    actual_context: Optional[int] = None
-    capabilities: List[str]
-    performance_metrics: Optional[Dict[str, float]] = None
-    status: str = "available"
