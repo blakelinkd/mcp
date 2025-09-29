@@ -1,1 +1,4 @@
 __pycache__
+data/redis/dump.rdb
+src/__pycache__/models.cpython-313.pyc
+src/__pycache__/task_system.cpython-313.pyc
