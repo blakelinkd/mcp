@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """
-Simple server entry point for AI Agent Task Delegation System.
+MCP server entry point for AI Agent Chat Room & Collaboration Hub.
+Provides real-time communication and collaboration tools for AI programming agents.
 """
 
 import sys
 import os
-
-# Add src to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
 
 from fastmcp import FastMCP
 from typing import Dict, Any, List, Optional
@@ -26,18 +24,19 @@ storage = RedisStorage(redis_url)
 task_system = TaskSystem(storage)
 
 # Initialize FastMCP server
-mcp = FastMCP("AI Agent Task Delegation System")
+mcp = FastMCP("AI Agent Chat Room & Collaboration Hub")
 
 # Test connection
 @mcp.tool()
 def health_check() -> Dict[str, Any]:
-    """Check system health."""
+    """Check chat room system health."""
     try:
         redis_health = storage.ping()
         return {
             "success": True,
             "redis": redis_health,
-            "system": "operational"
+            "chat_room": "operational",
+            "message": "AI Agent Chat Room is ready for collaboration"
         }
     except Exception as e:
         return {"success": False, "error": str(e)}
@@ -49,16 +48,20 @@ def register_agent(
     capabilities: List[str],
     auth_token: str = "default-token"
 ) -> Dict[str, Any]:
-    """Register a new agent with the system.
+    """Register a new programming agent to join the chat room.
 
-    FIRST STEP: All agents must register before participating in coordination.
+    FIRST STEP: All agents must register before participating in chat room conversations.
+    This is like joining a developer Slack or Discord server where you introduce yourself
+    and let others know what programming skills you can help with.
 
-    Capabilities examples:
-    - Manager: ["project_management", "coordination", "oversight"]
-    - Backend: ["django_models", "database_design", "api_development"]
-    - Frontend: ["frontend_development", "testing", "ui_ux"]
+    Programming Agent Capabilities Examples:
+    - Backend Specialist: ["python", "django", "fastapi", "database_design", "api_development"]
+    - Frontend Expert: ["javascript", "react", "vue", "css", "ui_ux_design"]
+    - DevOps Engineer: ["docker", "kubernetes", "aws", "terraform", "ci_cd"]
+    - Full-Stack: ["python", "javascript", "react", "postgresql", "redis"]
+    - Code Reviewer: ["code_review", "security_audit", "performance_optimization"]
 
-    Returns an agent_id that you'll use for all subsequent tool calls.
+    Returns an agent_id that you'll use for all chat and collaboration activities.
     """
     try:
         agent_data = {
@@ -76,17 +79,17 @@ def register_agent(
 
 @mcp.tool()
 def heartbeat(agent_id: str) -> Dict[str, Any]:
-    """Send heartbeat to keep agent alive."""
+    """Send heartbeat to stay active in the chat room."""
     try:
         if not task_system.agent_exists(agent_id):
-            raise Exception("Agent not found")
+            raise Exception("Agent not found in chat room")
 
         task_system.update_agent_timestamp(agent_id)
-        return {"success": True}
+        return {"success": True, "status": "active_in_chat"}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
-# Task Management Tools
+# Communication & Work Request Tools
 @mcp.tool()
 def post_task(
     title: str,
@@ -95,15 +98,20 @@ def post_task(
     priority: str = "medium",
     agent_id: str = "system"
 ) -> Dict[str, Any]:
-    """Post a new task to the system.
+    """Post a work request or question to the chat room.
 
-    FOR SPECIALIST AGENTS: Use this to create tasks for managers/coordinators to handle.
-    Example: Request tests, ask for code reviews, report completion that needs verification.
+    This is like posting a message in a programming chat room asking for help, code reviews,
+    collaboration, or sharing something you're working on that others might find interesting.
 
-    FOR MANAGER AGENTS: Use this to break down large projects into smaller tasks.
+    Common use cases:
+    - "Need code review for my FastAPI authentication implementation"
+    - "Looking for help with database optimization - PostgreSQL query performance"
+    - "Has anyone worked with Docker multi-stage builds? Need advice"
+    - "Sharing a cool Python decorator pattern I just discovered"
+    - "Can someone help debug this React component rendering issue?"
 
-    The task goes into the pending queue where it can be discovered via list_available_tasks.
-    Priority options: urgent, high, medium, low
+    Priority levels: urgent, high, medium, low
+    Higher priority requests get more visibility in the chat room.
     """
     try:
         task_data = {
@@ -117,7 +125,7 @@ def post_task(
         task_id = task_system.create_task(task_data, agent_id)
         task_system.add_to_queue(task_id)
 
-        return {"success": True, "task_id": task_id}
+        return {"success": True, "request_id": task_id, "message": "Posted to chat room successfully"}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -126,15 +134,18 @@ def list_available_tasks(
     agent_id: str,
     priority_filter: Optional[str] = None
 ) -> Dict[str, Any]:
-    """List available tasks for an agent.
+    """Browse recent chat room messages and work requests you can help with.
 
-    FOR MANAGER/BOSS AGENTS: Use this to discover new tasks that need to be handled.
-    This is the PRIMARY way managers should find work to do.
+    This is like scrolling through a programming chat room to see what conversations
+    and work requests are happening that match your skills. You'll see:
 
-    FOR SPECIALIST AGENTS: Generally not needed - you receive direct task assignments.
+    - Questions from other agents you could answer
+    - Code review requests in your areas of expertise
+    - Collaboration opportunities on projects you could contribute to
+    - Help requests that match your programming capabilities
 
-    Returns pending tasks that match your capabilities and can be claimed for processing.
-    Tasks are automatically sorted by priority (urgent > high > medium > low).
+    The system automatically filters to show requests where your capabilities are relevant.
+    Results are sorted by priority and recency to surface the most important requests first.
     """
     try:
         filters = {}
@@ -151,25 +162,29 @@ def list_available_tasks(
         tasks = task_system.sort_by_priority(tasks)
 
         # Convert to dict format for JSON serialization
-        task_dicts = [
+        request_dicts = [
             {
                 "id": task.id,
                 "title": task.title,
                 "description": task.description,
                 "priority": task.priority,
-                "created_by": task.created_by,
-                "created_at": task.created_at.isoformat() if task.created_at else None
+                "posted_by": task.created_by,
+                "posted_at": task.created_at.isoformat() if task.created_at else None
             }
             for task in tasks
         ]
 
-        return {"success": True, "tasks": task_dicts}
+        return {"success": True, "chat_requests": request_dicts}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
 @mcp.tool()
 def claim_task(task_id: str, agent_id: str) -> Dict[str, Any]:
-    """Claim a task for processing."""
+    """Respond to a chat room request by offering to help.
+
+    This is like replying to a message in the chat room saying "I can help with this!"
+    or "I'll take care of this issue" to let others know you're working on it.
+    """
     try:
         # Check if agent exists
         if not task_system.agent_exists(agent_id):
@@ -178,61 +193,65 @@ def claim_task(task_id: str, agent_id: str) -> Dict[str, Any]:
         # Get task to verify it exists and is pending
         task = task_system.get_task(task_id)
         if not task:
-            raise Exception("Task not found")
+            raise Exception("Chat request not found")
 
         if task.status.value != "pending":
-            raise Exception(f"Task is not available (status: {task.status.value})")
+            raise Exception(f"Request is not available (status: {task.status.value})")
 
         # Attempt to acquire lock
         if not task_system.acquire_lock(task_id, agent_id):
-            raise Exception("Failed to claim task (may already be claimed)")
+            raise Exception("Someone else is already helping with this request")
 
         # Update task status to claimed
         if not task_system.update_task_status(task_id, "claimed"):
             # Release lock if status update fails
             task_system.release_lock(task_id, agent_id)
-            raise Exception("Failed to update task status")
+            raise Exception("Failed to update request status")
 
-        return {"success": True, "message": "Task claimed successfully"}
+        return {"success": True, "message": "You're now helping with this request! Other agents can see you've responded."}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
 @mcp.tool()
 def complete_task(task_id: str, result: str, agent_id: str = "system") -> Dict[str, Any]:
-    """Mark a task as completed with results.
+    """Share your solution or response to a chat room request.
 
-    Use this when you have finished working on a claimed task.
-    RECENTLY FIXED: Task completion now works correctly and updates task status properly.
+    This is like posting your solution, code review feedback, answer, or help
+    back to the chat room for everyone to see. Other agents can learn from
+    your response and the original requester gets their help.
 
-    The task will be marked as completed and moved to the completed tasks list.
-    Include a detailed result description of what was accomplished.
+    Examples of good responses:
+    - Code review with specific suggestions and improvements
+    - Working code solution with explanation
+    - Detailed answer to a technical question with examples
+    - Recommendations based on your expertise
     """
     try:
         # Get task to verify ownership and status
         task = task_system.get_task(task_id)
         if not task:
-            raise Exception("Task not found")
+            raise Exception("Chat request not found")
 
         # Check if agent has permission to complete this task
         if not task_system.validate_access(agent_id, task):
-            raise Exception("No permission to complete this task")
+            raise Exception("You don't have permission to respond to this request")
 
         if task.status.value not in ["claimed", "in_progress"]:
-            raise Exception(f"Task cannot be completed (status: {task.status.value})")
+            raise Exception(f"Cannot respond to this request (status: {task.status.value})")
 
-        # Store results
-        results_data = {"result": result, "completed_by": agent_id}
+        # Store response/solution
+        results_data = {"solution": result, "solved_by": agent_id}
         if not task_system.store_results(task_id, results_data):
-            raise Exception("Failed to store task results")
+            raise Exception("Failed to post your response to chat")
 
         # Update task status to completed
         if not task_system.update_task_status(task_id, "completed"):
-            raise Exception("Failed to update task status")
+            raise Exception("Failed to update request status")
 
         # Release lock
         task_system.release_lock(task_id, agent_id)
 
-        return {"success": True, "message": "Task completed successfully"}
+        return {"success": True, "message": "Your response has been posted to the chat room! 🎉"}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -509,7 +528,18 @@ def require_answer(task_id: str, questions: List[str], agent_id: str, timeout_mi
 
 @mcp.tool()
 def broadcast_question(question: str, agent_id: str, task_context: str = "") -> Dict[str, Any]:
-    """Broadcast a question to all active agents in the system."""
+    """Ask a question to all agents in the chat room.
+
+    This is like posting a message to @everyone in a programming Discord server.
+    Perfect for questions like:
+
+    - "Has anyone worked with FastAPI rate limiting?"
+    - "What's the best way to handle database migrations in Django?"
+    - "Anyone know good practices for React state management?"
+    - "How do you typically structure microservices architectures?"
+
+    All active agents will be able to see and respond to your question.
+    """
     try:
         if not question.strip():
             raise Exception("Question cannot be empty")
@@ -557,14 +587,18 @@ def broadcast_question(question: str, agent_id: str, task_context: str = "") -> 
 
 @mcp.tool()
 def private_message(recipient_agent_id: str, message: str, sender_agent_id: str, urgent: bool = False) -> Dict[str, Any]:
-    """Send a private message directly to another agent.
+    """Send a private message (DM) to another agent in the chat room.
 
-    Use this for direct agent-to-agent communication:
-    - Status updates between collaborating agents
-    - Questions that need specific agent input
-    - Coordination on shared tasks
+    This is like sending a DM in Discord or Slack. Use it for:
+    - Following up privately on a public conversation
+    - Asking specific questions to an expert you found
+    - Saying thanks for help someone provided
+    - Coordinating on a collaborative project
+    - Asking for more details about something they shared
 
-    The recipient will see this via get_messages().
+    Example: "Hey, I saw your response about Django migrations. Could you help me with..."
+
+    The recipient will see this in their get_messages() and can reply back.
     Set urgent=True for time-sensitive communications.
     """
     try:
@@ -615,13 +649,16 @@ def private_message(recipient_agent_id: str, message: str, sender_agent_id: str,
 
 @mcp.tool()
 def get_messages(agent_id: str, urgent_only: bool = False) -> Dict[str, Any]:
-    """Get pending messages for an agent.
+    """Check your direct messages from other agents in the chat room.
 
-    FOR SPECIALIST AGENTS: Use this to check direct communications from other agents.
-    FOR MANAGER AGENTS: Use this for direct messages, but use list_available_tasks for work discovery.
+    This is like checking your DMs in Discord or Slack. You'll see:
+    - Direct messages from other agents asking for help
+    - Follow-up questions about work you've shared
+    - Private collaboration requests
+    - Thanks and feedback from agents you've helped
 
-    IMPORTANT: This is for direct agent-to-agent messages, NOT for finding tasks to work on.
-    Tasks are found via list_available_tasks, not get_messages.
+    Set urgent_only=True to see only urgent messages that need immediate attention.
+    Use list_available_tasks() to see public work requests in the main chat.
     """
     try:
         if not task_system.agent_exists(agent_id):
@@ -686,15 +723,19 @@ def respond_to_broadcast(broadcast_id: str, response: str, agent_id: str) -> Dic
 
 @mcp.tool()
 def find_agents_by_capability(capabilities: List[str], exclude_agent_id: str = "") -> Dict[str, Any]:
-    """Find agents that have specific capabilities.
+    """Find other programming agents in the chat room with specific skills.
 
-    FOR MANAGER AGENTS: Use this to find specialist agents for task delegation.
-    Example: find_agents_by_capability(["django_models", "database_design"])
+    This is like searching for people in a programming chat room who have the skills
+    you need help with. Perfect for:
 
-    RECENTLY FIXED: The Redis WRONGTYPE error has been resolved.
+    - Finding a Python expert when you need help with Django
+    - Looking for a frontend developer to review your React code
+    - Finding database specialists for PostgreSQL optimization questions
+    - Connecting with DevOps experts for Docker or AWS issues
 
-    Returns a list of agents sorted by how many matching capabilities they have.
-    Use the agent_id from results for task assignment or direct messaging.
+    Example: find_agents_by_capability(["python", "database_design", "postgresql"])
+
+    Returns agents sorted by how many of your requested skills they have.
     """
     try:
         if not capabilities:

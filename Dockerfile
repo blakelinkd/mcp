@@ -50,7 +50,7 @@ COPY --chown=appuser:appuser *.py ./
 USER appuser
 
 # Set environment variables
-ENV PYTHONPATH="/app/src"
+ENV PYTHONPATH="/app"
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 

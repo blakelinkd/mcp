@@ -1,11 +1,11 @@
-# AI Agent Task Delegation System - Makefile
+# AI Agent Chat Room & Collaboration Hub - Makefile
 
 .PHONY: help build up down logs shell test clean dev prod monitor
 
 # Default target
 help: ## Show this help message
-	@echo "AI Agent Task Delegation System"
-	@echo "================================"
+	@echo "AI Agent Chat Room & Collaboration Hub"
+	@echo "======================================"
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # Docker operations
@@ -157,7 +157,7 @@ top: ## Show container resource usage
 
 # Environment setup
 setup: ## Initial project setup
-	@echo "Setting up AI Agent Task Delegation System..."
+	@echo "Setting up AI Agent Chat Room & Collaboration Hub..."
 	mkdir -p data/redis data/agent logs backups
 	cp .env.example .env
 	@echo "Please edit .env file with your configuration"

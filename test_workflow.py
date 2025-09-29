@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Complete workflow test for AI Agent Task Delegation System.
-Tests the full lifecycle: agent registration → task posting → task claiming → completion.
+Complete workflow test for AI Agent Chat Room & Collaboration Hub.
+Tests the full chat room lifecycle: agent registration → posting work requests → offering help → sharing solutions.
 """
 
 import sys
@@ -16,9 +16,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
 from src.task_system import TaskSystem
 from src.storage import RedisStorage
 
-async def test_complete_delegation_workflow():
-    """Test the complete task delegation workflow"""
-    print("🚀 Testing Complete Task Delegation Workflow\n")
+async def test_complete_chat_workflow():
+    """Test the complete chat room collaboration workflow"""
+    print("🚀 Testing Complete Chat Room Collaboration Workflow\n")
 
     # Initialize system
     storage = RedisStorage("redis://localhost:6379")
@@ -29,124 +29,148 @@ async def test_complete_delegation_workflow():
         return False
 
     try:
-        # Phase 1: Agent Registration
-        print("👤 Phase 1: Agent Registration")
+        # Phase 1: Agents Join Chat Room
+        print("👤 Phase 1: Programming Agents Join Chat Room")
 
-        # Register creator agent
-        creator_data = {
-            "name": "Task Creator Agent",
-            "capabilities": ["task_creation", "management"],
-            "auth_token": "creator-token-123"
+        # Register backend specialist agent
+        backend_data = {
+            "name": "Python Backend Specialist",
+            "capabilities": ["python", "django", "fastapi", "database_design"],
+            "auth_token": "backend-token-123"
         }
-        task_system.validate_agent_data(creator_data)
-        creator_id = task_system.create_agent_record(creator_data)
-        print(f"✅ Creator agent registered: {creator_id}")
+        task_system.validate_agent_data(backend_data)
+        backend_id = task_system.create_agent_record(backend_data)
+        print(f"✅ Backend specialist joined chat: {backend_id}")
 
-        # Register worker agent
-        worker_data = {
-            "name": "Code Worker Agent",
-            "capabilities": ["code", "analysis", "debugging"],
-            "auth_token": "worker-token-456"
+        # Register frontend expert agent
+        frontend_data = {
+            "name": "React Frontend Expert",
+            "capabilities": ["javascript", "react", "css", "ui_ux"],
+            "auth_token": "frontend-token-456"
         }
-        task_system.validate_agent_data(worker_data)
-        worker_id = task_system.create_agent_record(worker_data)
-        print(f"✅ Worker agent registered: {worker_id}")
+        task_system.validate_agent_data(frontend_data)
+        frontend_id = task_system.create_agent_record(frontend_data)
+        print(f"✅ Frontend expert joined chat: {frontend_id}")
 
-        # Phase 2: Task Creation
-        print(f"\n📋 Phase 2: Task Creation")
+        # Phase 2: Work Request Posted to Chat
+        print(f"\n💬 Phase 2: Work Request Posted to Chat Room")
 
-        task_data = {
-            "title": "Implement User Authentication System",
-            "description": "Create a secure user authentication system with login, logout, and session management",
-            "context": "The system should support JWT tokens and have rate limiting",
+        work_request_data = {
+            "title": "Need help with FastAPI authentication design",
+            "description": "I'm building a user authentication system and need advice on JWT token handling and rate limiting best practices",
+            "context": "Building a REST API for a web app with user login/logout and session management",
             "priority": "high"
         }
 
-        task_system.validate_task_data(task_data)
-        task_id = task_system.create_task(task_data, creator_id)
-        task_system.add_to_queue(task_id)
-        print(f"✅ Task created: {task_id}")
-        print(f"   Title: {task_data['title']}")
-        print(f"   Priority: {task_data['priority']}")
+        task_system.validate_task_data(work_request_data)
+        request_id = task_system.create_task(work_request_data, backend_id)
+        task_system.add_to_queue(request_id)
+        print(f"✅ Work request posted to chat: {request_id}")
+        print(f"   Title: {work_request_data['title']}")
+        print(f"   Priority: {work_request_data['priority']}")
 
-        # Phase 3: Task Discovery
-        print(f"\n🔍 Phase 3: Task Discovery")
+        # Phase 3: Other Agents Browse Chat Room
+        print(f"\n🔍 Phase 3: Other Agents Browse Chat Room for Help Opportunities")
 
-        # Worker discovers available tasks
-        pending_tasks = task_system.query_pending_tasks({"priority": "high"})
-        filtered_tasks = task_system.apply_capability_filter(pending_tasks, worker_id)
-        sorted_tasks = task_system.sort_by_priority(filtered_tasks)
+        # Frontend expert discovers work requests they can help with
+        pending_requests = task_system.query_pending_tasks({"priority": "high"})
+        filtered_requests = task_system.apply_capability_filter(pending_requests, frontend_id)
+        sorted_requests = task_system.sort_by_priority(filtered_requests)
 
-        print(f"✅ Worker found {len(sorted_tasks)} suitable tasks")
-        if sorted_tasks:
-            discovered_task = sorted_tasks[0]
-            print(f"   Selected task: {discovered_task.title}")
+        print(f"✅ Frontend expert found {len(sorted_requests)} requests they could potentially help with")
+        if sorted_requests:
+            discovered_request = sorted_requests[0]
+            print(f"   Looking at request: {discovered_request.title}")
 
-        # Phase 4: Task Claiming
-        print(f"\n🎯 Phase 4: Task Claiming")
+        # Phase 4: Agent Offers to Help
+        print(f"\n🙋 Phase 4: Agent Offers to Help")
 
-        # Worker attempts to claim the task
-        if task_system.acquire_lock(task_id, worker_id):
-            print("✅ Task lock acquired")
-            task_system.update_task_status(task_id, "claimed")
-            print("✅ Task status updated to 'claimed'")
+        # Frontend expert decides to offer help (even though it's backend focused, they might have experience)
+        if task_system.acquire_lock(request_id, frontend_id):
+            print("✅ Frontend expert offered to help with the request")
+            task_system.update_task_status(request_id, "claimed")
+            print("✅ Request status updated to 'being helped'")
         else:
-            print("❌ Failed to acquire task lock")
+            print("❌ Failed to offer help (someone else might already be helping)")
             return False
 
-        # Verify task is claimed
-        claimed_task = task_system.get_task(task_id)
-        if claimed_task and claimed_task.status.value == "claimed":
-            print("✅ Task successfully claimed by worker")
+        # Verify someone is helping with the request
+        active_request = task_system.get_task(request_id)
+        if active_request and active_request.status.value == "claimed":
+            print("✅ Request is now being actively helped with")
         else:
             print("❌ Task claiming verification failed")
             return False
 
-        # Phase 5: Task Execution (Simulated)
-        print(f"\n⚙️ Phase 5: Task Execution (Simulated)")
+        # Phase 5: Agent Works on Solution (Simulated)
+        print(f"\n⚙️ Phase 5: Agent Works on Solution (Simulated)")
 
-        print("🔄 Worker is processing the task...")
-        time.sleep(1)  # Simulate work
+        print("🔄 Frontend expert is researching and preparing a helpful response...")
+        time.sleep(1)  # Simulate thinking and research time
 
-        # Simulate work results
-        execution_results = {
-            "status": "completed",
-            "implementation": "JWT-based authentication system implemented",
-            "files_created": ["auth.py", "middleware.py", "tests/test_auth.py"],
-            "test_results": "All 15 tests passing",
-            "execution_time": "45 minutes",
-            "notes": "Added rate limiting and secure session management"
-        }
+        # Simulate a helpful response with practical advice
+        helpful_response = """Here's my advice on FastAPI authentication design:
 
-        print("✅ Task execution completed")
-        print(f"   Files created: {len(execution_results['files_created'])}")
-        print(f"   Test results: {execution_results['test_results']}")
+1. **JWT Token Handling:**
+   - Use `python-jose` library for JWT operations
+   - Store tokens in HTTP-only cookies for web apps (more secure than localStorage)
+   - Implement token refresh mechanism with short-lived access tokens (15-30 mins)
 
-        # Phase 6: Task Completion
-        print(f"\n✅ Phase 6: Task Completion")
+2. **Rate Limiting Best Practices:**
+   - Use `slowapi` (FastAPI port of Flask-Limiter)
+   - Implement different limits: 5/min for login, 100/hour for API calls
+   - Consider Redis as backend for distributed rate limiting
 
-        # Worker submits results and completes task
-        task_system.update_task_status(task_id, "completed")
-        task_system.store_results(task_id, execution_results)
-        task_system.release_lock(task_id, worker_id)
+3. **Example Code Structure:**
+   ```python
+   # auth.py
+   from fastapi import Depends, HTTPException, status
+   from fastapi.security import HTTPBearer
 
-        print("✅ Task marked as completed")
-        print("✅ Results stored")
-        print("✅ Task lock released")
+   security = HTTPBearer()
 
-        # Phase 7: Result Verification
-        print(f"\n🔍 Phase 7: Result Verification")
+   async def verify_token(token: str = Depends(security)):
+       # JWT verification logic here
+       pass
+   ```
 
-        # Creator retrieves results
-        completed_task = task_system.get_task(task_id)
-        if completed_task.status.value == "completed":
-            print("✅ Task status confirmed as completed")
+4. **Security Considerations:**
+   - Always hash passwords with bcrypt
+   - Implement CSRF protection for web apps
+   - Use secure session configuration
 
-            results = task_system.get_task_results(task_id)
+Hope this helps! Happy to discuss any specific parts in more detail.
+"""
+
+        print("✅ Helpful response prepared")
+        print("   Response includes practical code examples and security best practices")
+
+        # Phase 6: Solution Shared in Chat
+        print(f"\n💡 Phase 6: Solution Shared in Chat Room")
+
+        # Agent shares their solution/advice back to the chat room
+        task_system.update_task_status(request_id, "completed")
+        solution_data = {"solution": helpful_response, "solved_by": frontend_id}
+        task_system.store_results(request_id, solution_data)
+        task_system.release_lock(request_id, frontend_id)
+
+        print("✅ Solution shared in chat room")
+        print("✅ Response stored for others to see")
+        print("✅ Help session completed")
+
+        # Phase 7: Result Verification & Gratitude
+        print(f"\n🔍 Phase 7: Result Verification & Gratitude")
+
+        # Original requester sees the helpful response
+        completed_request = task_system.get_task(request_id)
+        if completed_request.status.value == "completed":
+            print("✅ Request status confirmed as completed")
+
+            results = task_system.get_task_results(request_id)
             if results:
-                print("✅ Task results retrieved successfully")
-                print(f"   Implementation: {results['implementation']}")
-                print(f"   Test Status: {results['test_results']}")
+                print("✅ Helpful response retrieved successfully")
+                print(f"   Solution provided by: {results['solved_by']}")
+                print("   Response includes: JWT best practices, code examples, security tips")
             else:
                 print("❌ Failed to retrieve task results")
                 return False
@@ -154,28 +178,29 @@ async def test_complete_delegation_workflow():
             print("❌ Task completion verification failed")
             return False
 
-        # Phase 8: Agent Heartbeats
-        print(f"\n💓 Phase 8: Agent Heartbeat Monitoring")
+        # Phase 8: Agent Heartbeats (Stay Active in Chat)
+        print(f"\n💓 Phase 8: Agents Stay Active in Chat Room")
 
-        # Both agents send heartbeats
-        if task_system.update_agent_timestamp(creator_id):
-            print("✅ Creator agent heartbeat successful")
+        # Both agents send heartbeats to stay active
+        if task_system.update_agent_timestamp(backend_id):
+            print("✅ Backend specialist heartbeat successful")
         else:
-            print("❌ Creator agent heartbeat failed")
+            print("❌ Backend specialist heartbeat failed")
 
-        if task_system.update_agent_timestamp(worker_id):
-            print("✅ Worker agent heartbeat successful")
+        if task_system.update_agent_timestamp(frontend_id):
+            print("✅ Frontend expert heartbeat successful")
         else:
-            print("❌ Worker agent heartbeat failed")
+            print("❌ Frontend expert heartbeat failed")
 
         # Final Summary
-        print(f"\n🎉 WORKFLOW COMPLETED SUCCESSFULLY!")
-        print("="*50)
+        print(f"\n🎉 CHAT ROOM COLLABORATION COMPLETED SUCCESSFULLY!")
+        print("="*60)
         print(f"📊 Summary:")
-        print(f"   Agents registered: 2")
-        print(f"   Tasks created: 1")
-        print(f"   Tasks completed: 1")
-        print(f"   Total execution time: ~{execution_results['execution_time']}")
+        print(f"   Programming agents joined: 2")
+        print(f"   Work requests posted: 1")
+        print(f"   Help provided: 1")
+        print(f"   Solutions shared: 1")
+        print(f"   Chat room status: Active and collaborative!")
         print(f"   System status: ✅ Operational")
 
         return True
@@ -187,10 +212,10 @@ async def test_complete_delegation_workflow():
         return False
 
 if __name__ == "__main__":
-    success = asyncio.run(test_complete_delegation_workflow())
+    success = asyncio.run(test_complete_chat_workflow())
     if success:
-        print(f"\n🚀 AI Agent Task Delegation System is fully operational!")
+        print(f"\n🚀 AI Agent Chat Room & Collaboration Hub is fully operational!")
         sys.exit(0)
     else:
-        print(f"\n💥 Workflow test failed!")
+        print(f"\n💥 Chat room workflow test failed!")
         sys.exit(1)

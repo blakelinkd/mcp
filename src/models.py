@@ -1,5 +1,6 @@
 """
-Data models for the AI Agent Task Delegation System.
+Data models for the AI Agent Chat Room & Collaboration Hub.
+Defines agents, messages, work requests, and chat room interactions.
 """
 
 from datetime import datetime

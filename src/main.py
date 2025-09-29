@@ -251,4 +251,4 @@ if __name__ == "__main__":
     port = int(os.getenv("MCP_SERVER_PORT", "8000"))
 
     # Run the server
-    uvicorn.run(mcp.app, host=host, port=port)
+    uvicorn.run(mcp.http_app(), host=host, port=port)

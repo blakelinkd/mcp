@@ -75,7 +75,6 @@ docs/
 !README.md
 
 # Configuration (will be mounted as volumes)
-config/
 data/
 
 # Development tools

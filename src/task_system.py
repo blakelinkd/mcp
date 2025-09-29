@@ -1,5 +1,6 @@
 """
-Core task management system for the AI Agent Task Delegation System.
+Core chat room and collaboration system for AI Programming Agents.
+Handles agent registration, message routing, work requests, and real-time communication.
 """
 
 import uuid
@@ -10,14 +11,14 @@ from .storage import RedisStorage
 
 
 class TaskSystem:
-    """Core task management system."""
+    """Core chat room and collaboration system for AI programming agents."""
 
     def __init__(self, storage: RedisStorage):
         self.storage = storage
 
-    # Agent Management (AF001, AF002)
+    # Chat Room Agent Management
     def validate_agent_data(self, agent_data: Dict[str, Any]) -> bool:
-        """Validate agent registration data."""
+        """Validate programming agent registration data for chat room entry."""
         required_fields = ["name", "capabilities", "auth_token"]
 
         for field in required_fields:
@@ -38,7 +39,7 @@ class TaskSystem:
         return True
 
     def create_agent_record(self, agent_data: Dict[str, Any]) -> str:
-        """Create a new agent record."""
+        """Register a new programming agent in the chat room."""
         agent_id = str(uuid.uuid4())[:8]  # Simplified ID generation
 
         agent = Agent(
@@ -63,18 +64,18 @@ class TaskSystem:
         """Update agent's last seen timestamp."""
         return self.storage.update_agent_heartbeat(agent_id)
 
-    # Task Management (AF003, AF005, AF006, AF007)
+    # Chat Room Message & Work Request Management
     def validate_task_data(self, task_data: Dict[str, Any]) -> bool:
-        """Validate task data."""
+        """Validate chat room message or work request data."""
         required_fields = ["title", "description"]
 
         for field in required_fields:
             if field not in task_data:
                 raise Exception("Missing required fields")
 
-        # Check if task is too large (simplified check)
+        # Check if message is too large (simplified check)
         if len(task_data.get("description", "")) > 50000:
-            raise Exception("Task too large")
+            raise Exception("Message too large for chat room")
 
         # Validate priority
         valid_priorities = ["low", "medium", "high", "urgent"]
@@ -84,7 +85,7 @@ class TaskSystem:
         return True
 
     def create_task(self, task_data: Dict[str, Any], agent_id: str) -> str:
-        """Create a new task."""
+        """Create a new chat room message or work request."""
         task_id = str(uuid.uuid4())[:8]  # Simplified ID generation
 
         task = Task(
@@ -99,19 +100,19 @@ class TaskSystem:
         if self.storage.store_task(task):
             return task_id
         else:
-            raise Exception("Failed to store task")
+            raise Exception("Failed to post message to chat room")
 
     def add_to_queue(self, task_id: str) -> bool:
-        """Add task to the processing queue."""
+        """Add message to the chat room queue for others to see."""
         # In this simplified implementation, storing the task already adds it to the queue
         return True
 
     def get_task(self, task_id: str) -> Optional[Task]:
-        """Get task by ID."""
+        """Get chat room message or work request by ID."""
         return self.storage.get_task(task_id)
 
     def acquire_lock(self, task_id: str, agent_id: str) -> bool:
-        """Acquire exclusive lock on a task."""
+        """Claim exclusive response rights to a chat room request."""
         return self.storage.acquire_task_lock(task_id, agent_id)
 
     def update_task_status(self, task_id: str, new_status: str) -> bool:
